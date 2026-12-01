@@ -521,6 +521,17 @@ function addMemo(text, line) {
   return lines.join("\n");
 }
 
+// ノートの先頭のプロパティに「頭痛記録: 1」を書く（DataStore の「毎日確認」でチェックがつく）
+function addCheck(text) {
+  const line = "頭痛記録: 1";
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/);
+  if (!m) return `---\n${line}\n---\n` + text;
+  const props = m[1].split(/\r?\n/);
+  const i = props.findIndex(l => /^頭痛記録\s*:/.test(l));
+  if (i >= 0) props[i] = line; else props.push(line);
+  return `---\n${props.join("\n")}\n---${m[2]}` + text.slice(m[0].length);
+}
+
 async function sendToCmd(date, v) {
   const s = setting();
   if (!s) return;
@@ -533,7 +544,7 @@ async function sendToCmd(date, v) {
     const text = base ? decode(base.content) : "## メモ\n";
     // 例：- 頭痛：あり（気圧の下がり 2.1hPa・リスク 42）
     const r = todayRisk?.date === date ? `（気圧の下がり ${todayRisk.maxDrop.toFixed(1)}hPa・リスク ${todayRisk.score}）` : "";
-    const next = addMemo(text, `- 頭痛：${v ? "あり" : "なし"}${r}`);
+    const next = addCheck(addMemo(text, `- 頭痛：${v ? "あり" : "なし"}${r}`));
     if (!file || next !== text) {
       const res = await github(s, "/contents/" + encodeURI(path), { method: "PUT",
         body: JSON.stringify({ message: `頭痛の記録 ${date}`, content: encode(next), sha: file?.sha }) });
