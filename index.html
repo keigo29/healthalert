@@ -127,6 +127,44 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
 }
 [data-theme="cute"] body{font-family:"Zen Maru Gothic",system-ui,-apple-system,"Hiragino Sans",sans-serif;
   background:radial-gradient(90% 50% at 20% 0,#3a2b55 0,transparent 60%) fixed,radial-gradient(80% 40% at 100% 10%,#4a2747 0,transparent 55%) fixed,var(--bg)}
+/* ===== かわいいテーマ：背景をいまの天気に合わせる（<html data-sky="sun|cloud|rain|snow|storm|fog" data-night>） ===== */
+[data-theme="cute"] body{transition:background .8s}
+[data-theme="cute"][data-sky="sun"] body{background:
+  radial-gradient(55% 35% at 85% 0,rgba(255,196,120,.55) 0,transparent 70%) fixed,
+  radial-gradient(90% 50% at 10% 0,rgba(255,156,207,.28) 0,transparent 60%) fixed,linear-gradient(180deg,#4a2a4e,var(--bg) 60%) fixed}
+[data-theme="cute"][data-sky="cloud"] body{background:
+  radial-gradient(70% 30% at 20% 4%,rgba(200,190,230,.22) 0,transparent 70%) fixed,
+  radial-gradient(60% 26% at 80% 10%,rgba(200,190,230,.16) 0,transparent 70%) fixed,linear-gradient(180deg,#2c2a3c,var(--bg) 60%) fixed}
+[data-theme="cute"][data-sky="fog"] body{background:
+  linear-gradient(180deg,rgba(210,205,230,.18),transparent 45%) fixed,linear-gradient(180deg,#2d2b3a,var(--bg) 70%) fixed}
+[data-theme="cute"][data-sky="rain"] body{background:
+  radial-gradient(90% 50% at 50% 0,#2b3566 0,transparent 65%) fixed,linear-gradient(180deg,#1f2440,var(--bg) 60%) fixed}
+[data-theme="cute"][data-sky="snow"] body{background:
+  radial-gradient(90% 50% at 50% 0,#3c4566 0,transparent 65%) fixed,linear-gradient(180deg,#2a2f48,var(--bg) 60%) fixed}
+[data-theme="cute"][data-sky="storm"] body{background:
+  radial-gradient(90% 50% at 50% 0,#3b2560 0,transparent 65%) fixed,linear-gradient(180deg,#1d1630,var(--bg) 60%) fixed}
+/* 夜：全体を少し暗く、星を出す */
+[data-theme="cute"][data-night] body{background-color:#141220}
+[data-theme="cute"][data-night][data-sky="sun"] body,[data-theme="cute"][data-night][data-sky="cloud"] body{background:
+  radial-gradient(1px 1px at 12% 8%,#fff 50%,transparent) fixed,radial-gradient(1.5px 1.5px at 30% 18%,#ffe9f5 50%,transparent) fixed,
+  radial-gradient(1px 1px at 55% 6%,#fff 50%,transparent) fixed,radial-gradient(1.5px 1.5px at 72% 15%,#fff 50%,transparent) fixed,
+  radial-gradient(1px 1px at 88% 5%,#ffe9f5 50%,transparent) fixed,radial-gradient(1px 1px at 44% 24%,#fff 50%,transparent) fixed,
+  radial-gradient(40% 20% at 85% 4%,rgba(255,240,200,.16) 0,transparent 70%) fixed,linear-gradient(180deg,#221a38,#141220 60%) fixed}
+/* 雨・雪・雷の重ね（うしろに固定。押せないように） */
+.sky-fx{position:fixed;inset:0;pointer-events:none;z-index:-1;display:none}
+[data-theme="cute"][data-sky="rain"] .sky-fx,[data-theme="cute"][data-sky="storm"] .sky-fx{display:block;opacity:.35;
+  background:repeating-linear-gradient(105deg,transparent 0 22px,rgba(170,200,255,.5) 22px 23px,transparent 23px 46px);background-size:46px 140px}
+[data-theme="cute"][data-sky="snow"] .sky-fx{display:block;opacity:.6;
+  background:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 80px 90px,#fff 50%,transparent),
+    radial-gradient(2.5px 2.5px at 140px 40px,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 170px 130px,#fff 50%,transparent);background-size:200px 160px}
+@media (prefers-reduced-motion:no-preference){
+  [data-theme="cute"][data-sky="rain"] .sky-fx,[data-theme="cute"][data-sky="storm"] .sky-fx{animation:sky-rain .9s linear infinite}
+  [data-theme="cute"][data-sky="snow"] .sky-fx{animation:sky-snow 9s linear infinite}
+  [data-theme="cute"][data-sky="storm"] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:#e9d5ff;opacity:0;animation:sky-flash 9s infinite}
+}
+@keyframes sky-rain{to{background-position:-12px 140px}}
+@keyframes sky-snow{to{background-position:30px 160px,-20px 160px,15px 160px,-10px 160px}}
+@keyframes sky-flash{0%,93%,97%,100%{opacity:0}94%{opacity:.12}96%{opacity:.06}}
 [data-theme="cute"] .card{box-shadow:0 16px 32px rgba(10,5,25,.45),inset 0 1px 0 rgba(255,255,255,.07)}
 [data-theme="cute"] [role="tablist"]{border-radius:var(--r-pill);padding:6px}
 [data-theme="cute"] [role="tab"]{border-radius:var(--r-pill)}
@@ -186,6 +224,7 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
 </style>
 </head>
 <body>
+<div class="sky-fx" aria-hidden="true"></div>
 <main>
   <h1><img class="i8" src="icons/brain.png" alt="">頭痛予測</h1>
   <div class="row" role="tablist">
@@ -516,7 +555,7 @@ async function load() {
     : `現在地（緯度 ${lat}、経度 ${lon}）の予報を表示しています。（${time} 取得）`;
   if (!here.error) localStorage.setItem("place", JSON.stringify({ lat, lon }));
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
-    + "&hourly=pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&past_days=1&forecast_days=8";
+    + "&current=weather_code,is_day&hourly=pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&past_days=1&forecast_days=8";
   const lv = document.getElementById("level");
   try {
     const d = await (await fetch(url)).json();
@@ -536,10 +575,20 @@ async function load() {
   checkNotify();
 }
 
+// いまの天気を <html data-sky> に入れる（かわいいテーマの背景が変わる。クールでは何も変わらない）
+function setSky(cur) {
+  const root = document.documentElement;
+  if (!cur || cur.weather_code == null) { delete root.dataset.sky; return; }
+  const c = cur.weather_code;
+  root.dataset.sky = c <= 1 ? "sun" : c <= 3 ? "cloud" : c <= 48 ? "fog" : c >= 95 ? "storm" : (c >= 71 && c <= 77) || c === 85 || c === 86 ? "snow" : "rain";
+  if (cur.is_day === 0) root.dataset.night = ""; else delete root.dataset.night;
+}
+
 // 取った予報を画面に出す（あなた専用の点数に切りかえたときも、取り直さずに出し直す）
 let forecast = null;
 function showForecast() {
   const { d, here, time } = forecast;
+  setSky(d.current);
   const lv = document.getElementById("level"), pill = document.getElementById("updated");
   {
     const p = d.hourly.pressure_msl;
