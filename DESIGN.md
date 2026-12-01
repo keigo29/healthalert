@@ -9,6 +9,8 @@
 | --- | --- |
 | タイトル | brain |
 | 現在地 | map-pin |
+| Cmd 連携 | link |
+| 連携の解除 | unlink |
 | 気圧 | gauge |
 | リスク低め | circle-check |
 | リスクやや高め | triangle-alert |

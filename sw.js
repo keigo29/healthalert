@@ -1,5 +1,5 @@
 // ファイルを変えたら VERSION を上げる
-const VERSION = 'zutsu-v7';
+const VERSION = 'zutsu-v8';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js'];
 
@@ -13,6 +13,6 @@ self.addEventListener('activate', e => {
 });
 // 気圧の予報はいつも新しく取る。アプリのファイルはネットが無いとき手元の写しを使う
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).hostname === 'api.open-meteo.com') return;
+  if (e.request.method !== 'GET' || ['api.open-meteo.com', 'api.github.com'].includes(new URL(e.request.url).hostname)) return;
   e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });

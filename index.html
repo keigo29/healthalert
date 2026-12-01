@@ -34,6 +34,9 @@ button{flex:1;min-height:48px;display:flex;align-items:center;justify-content:ce
 button:active{background:var(--bg)}
 ul{list-style:none;margin:var(--s2) 0 0;padding:0}
 li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:1px solid var(--bg)}
+/* Cmd 連携の入力 */
+label{display:block;margin-top:var(--s2)}
+input{width:100%;min-height:48px;padding:0 var(--s2);border:2px solid var(--muted);border-radius:var(--r-btn);font:inherit}
 /* 週間予報：7日を画面の幅に収めて横に並べる（横に動かさない） */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:var(--s2);
   border:1px solid var(--bg);border-radius:var(--r-btn)}
@@ -95,7 +98,22 @@ li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:
       <button onclick="rec(1)"><i data-lucide="frown"></i>頭痛あり</button>
       <button onclick="rec(0)"><i data-lucide="smile"></i>頭痛なし</button>
     </div>
+    <p id="sync" class="muted" role="status"></p>
     <ul id="log"></ul>
+  </section>
+
+  <section class="card">
+    <h2><i data-lucide="link"></i>Cmd 連携（使う人だけ）</h2>
+    <p class="muted">連携すると、記録を GitHub の Cmd の今日のノートにも書きます。鍵はこの端末のブラウザにだけ保存します。鍵は、そのリポジトリの Contents の読み書きだけを許可して作ってください。</p>
+    <form onsubmit="connect(event)">
+      <label>リポジトリ<input id="repo" placeholder="ユーザー名/Cmd" required pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+" autocapitalize="off" autocomplete="off"></label>
+      <label>GitHub の鍵<input id="token" type="password" required autocomplete="off"></label>
+      <div class="row">
+        <button type="submit"><i data-lucide="link"></i>連携する</button>
+        <button type="button" onclick="disconnect()"><i data-lucide="unlink"></i>解除する</button>
+      </div>
+    </form>
+    <p id="cmd" class="muted" role="status"></p>
   </section>
 </main>
 <script>
@@ -257,12 +275,104 @@ async function load() {
   lucide.createIcons();
 }
 
+// 端末の時刻での今日（YYYY-MM-DD）
+function localDate() {
+  const n = new Date();
+  return [n.getFullYear(), n.getMonth() + 1, n.getDate()].map(v => String(v).padStart(2, "0")).join("-");
+}
+
 function rec(v) {
   const log = JSON.parse(localStorage.getItem("log") || "{}");
-  log[new Date().toISOString().slice(0, 10)] = v;
+  const date = localDate();
+  log[date] = v;
   localStorage.setItem("log", JSON.stringify(log));
   show();
+  queue = queue.then(() => sendToCmd(date, v));
 }
+
+// Cmd 連携。押し直しても順番に書く
+let queue = Promise.resolve();
+const setting = () => JSON.parse(localStorage.getItem("cmd") || "null");
+
+function github(s, path, options = {}) {
+  return fetch(`https://api.github.com/repos/${s.repo}${path}`, { ...options, cache: "no-store",
+    headers: { Authorization: `Bearer ${s.token}`, Accept: "application/vnd.github+json" } });
+}
+// GitHub のファイルの中身は base64（UTF-8）
+const decode = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, "")), c => c.charCodeAt(0)));
+const encode = t => btoa(Array.from(new TextEncoder().encode(t), b => String.fromCharCode(b)).join(""));
+
+// ファイルを読む。無いときは null
+async function readFile(s, path) {
+  const res = await github(s, "/contents/" + encodeURI(path));
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+// 「## メモ」の下の頭痛の行を足す。同じ日の行があれば書きかえる
+function addMemo(text, line) {
+  const lines = text.split("\n");
+  let head = lines.findIndex(l => l.trim() === "## メモ");
+  if (head < 0) head = lines.push("", "## メモ") - 1;
+  let end = lines.findIndex((l, i) => i > head && l.startsWith("## "));
+  if (end < 0) end = lines.length;
+  const old = lines.findIndex((l, i) => i > head && i < end && /^- 頭痛：(あり|なし)$/.test(l));
+  if (old >= 0) lines[old] = line;
+  else {
+    while (end - 1 > head && !lines[end - 1].trim()) end--;
+    lines.splice(end, 0, line);
+  }
+  return lines.join("\n");
+}
+
+async function sendToCmd(date, v) {
+  const s = setting();
+  if (!s) return;
+  const status = document.getElementById("sync");
+  status.textContent = "Cmd に書いています。";
+  try {
+    const path = date.replaceAll("-", "/") + "/デイリー.md";
+    const file = await readFile(s, path);
+    const base = file || await readFile(s, "Templates/デイリー.md");
+    const text = base ? decode(base.content) : "## メモ\n";
+    const next = addMemo(text, `- 頭痛：${v ? "あり" : "なし"}`);
+    if (!file || next !== text) {
+      const res = await github(s, "/contents/" + encodeURI(path), { method: "PUT",
+        body: JSON.stringify({ message: `頭痛の記録 ${date}`, content: encode(next), sha: file?.sha }) });
+      if (!res.ok) throw new Error(res.status);
+    }
+    status.textContent = "Cmd の今日のノートに書きました。";
+  } catch (e) {
+    status.textContent = "Cmd に書けませんでした。端末には保存しています。通信と鍵を確認して、もう一度押してください。";
+  }
+}
+
+async function connect(event) {
+  event.preventDefault();
+  const s = { repo: document.getElementById("repo").value.trim(), token: document.getElementById("token").value.trim() };
+  const status = document.getElementById("cmd");
+  status.textContent = "確認しています。";
+  try {
+    const res = await github(s, "");
+    if (!res.ok) throw new Error(res.status);
+    localStorage.setItem("cmd", JSON.stringify(s));
+    document.getElementById("token").value = "";
+    status.textContent = `${s.repo} と連携しています。`;
+  } catch (e) {
+    status.textContent = "連携できませんでした。リポジトリ名と鍵を確認してください。";
+  }
+}
+
+function disconnect() {
+  localStorage.removeItem("cmd");
+  document.getElementById("token").value = "";
+  document.getElementById("sync").textContent = "";
+  document.getElementById("cmd").textContent = "連携していません。";
+}
+
+document.getElementById("repo").value = setting()?.repo || "";
+document.getElementById("cmd").textContent = setting() ? `${setting().repo} と連携しています。` : "連携していません。";
 function show() {
   const log = JSON.parse(localStorage.getItem("log") || "{}");
   document.getElementById("log").innerHTML = Object.keys(log).sort().reverse().slice(0, 14)
