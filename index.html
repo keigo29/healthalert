@@ -34,16 +34,23 @@ button{flex:1;min-height:48px;display:flex;align-items:center;justify-content:ce
 button:active{background:var(--bg)}
 ul{list-style:none;margin:var(--s2) 0 0;padding:0}
 li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:1px solid var(--bg)}
-/* 週間予報：7日を横に並べる。入りきらないときは横に動かす */
-.cal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(96px,1fr);overflow-x:auto;margin-top:var(--s2);
+/* 週間予報：7日を画面の幅に収めて横に並べる（横に動かさない） */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:var(--s2);
   border:1px solid var(--bg);border-radius:var(--r-btn)}
-.day{display:flex;flex-direction:column;align-items:center;gap:var(--s1);padding:var(--s2) var(--s1);
-  text-align:center;white-space:nowrap}
+.day{display:flex;flex-direction:column;align-items:center;gap:var(--s1);padding:var(--s2) 0;
+  min-width:0;text-align:center;white-space:nowrap}
 .day + .day{border-left:1px solid var(--bg)}
 .day.today{background:var(--bg)}
 .day .risk{display:flex;flex-direction:column;align-items:center;font-weight:bold}
 .day .muted{margin:0}
-.cal-msg{padding:var(--s2)}
+.cal-msg{grid-column:1/-1;padding:var(--s2)}
+@media (min-width:752px){ main{max-width:720px} }
+/* せまい画面：余白をつめて、予報の文字を小さくする */
+@media (max-width:640px){
+  main{padding:var(--s2) var(--s1)}
+  .card{padding:var(--s2) var(--s1)}
+  .cal{font-size:11px;line-height:1.4}
+}
 </style>
 </head>
 <body>
@@ -60,7 +67,7 @@ li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:
 
   <section class="card">
     <h2><i data-lucide="calendar-days"></i>週間予報</h2>
-    <p class="muted">上から、天気、気温、降水確率、リスク、気圧の幅（hPa）、3時間の下がり幅です。</p>
+    <p class="muted">上から、天気、気温、降水確率、リスク、気圧の高い値と低い値（hPa）、3時間の下がり幅です。</p>
     <div id="week" class="cal"></div>
   </section>
 
@@ -126,10 +133,10 @@ function showWeek(week, daily) {
     return `<div class="day${n === 0 ? " today" : ""}">
       <div><b>${date.getMonth() + 1}/${date.getDate()}</b><br>${n === 0 ? "今日" : "日月火水木金土"[date.getDay()]}</div>
       <i data-lucide="${icon}"></i><div>${word}</div>
-      <div>${round(daily.temperature_2m_max[i])}° / ${round(daily.temperature_2m_min[i])}°</div>
+      <div>${round(daily.temperature_2m_max[i])}°<br>${round(daily.temperature_2m_min[i])}°</div>
       <div class="muted">${round(daily.precipitation_probability_max[i])}%</div>
       <div class="risk ${w.level}"><i data-lucide="${LEVELS[w.level].icon}"></i>${LEVELS[w.level].text}</div>
-      <div class="muted">${w.min.toFixed(0)}〜${w.max.toFixed(0)}</div>
+      <div class="muted">${w.max.toFixed(0)}<br>${w.min.toFixed(0)}</div>
       <div>下 ${w.maxDrop.toFixed(1)}</div>
     </div>`;
   }).join("");
