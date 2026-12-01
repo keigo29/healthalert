@@ -6,77 +6,105 @@
 <title>頭痛予測</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#f4f6f8">
+<meta name="theme-color" content="#141518">
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <style>
-/* デザインルールは DESIGN.md を参照 */
+/* デザインルールは DESIGN.md を参照（ダークのカード・大きい数字・3つ並びの帯・選んだものは青） */
 :root{
-  --bg:#f4f6f8; --card:#fff; --text:#1f2933; --muted:#6b7785;
-  --low:#2a9d4a; --mid:#c78500; --high:#d33a3a;
+  --bg:#141518; --card:#202125; --card-hi:#2a2b31; --line:rgba(255,255,255,.07);
+  --text:#f4f5f7; --muted:#8d919b;
+  --low:#4ade80; --mid:#facc15; --high:#f87171;
+  --accent:#3b8cf6; --accent-hi:#6cb6ff;
   --s1:8px; --s2:16px; --s3:24px; --s4:32px;
-  --r-card:16px; --r-btn:12px;
+  --r-card:24px; --r-btn:16px; --r-pill:999px;
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 sans-serif}
-main{max-width:480px;margin:0 auto;padding:var(--s3) var(--s2)}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0,#22242a 0,var(--bg) 60%) fixed,var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:480px;margin:0 auto;padding:var(--s3) var(--s2) var(--s4)}
 h1,h2{font-size:20px;margin:0;display:flex;align-items:center;gap:var(--s1)}
-.card{background:var(--card);border-radius:var(--r-card);padding:var(--s3);margin-top:var(--s2)}
+h1{justify-content:center}
+.card{background:linear-gradient(180deg,var(--card-hi),var(--card));border:1px solid var(--line);border-radius:var(--r-card);
+  padding:var(--s3);margin-top:var(--s2);box-shadow:0 16px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}
 .muted{color:var(--muted);margin:var(--s1) 0 0}
 .lucide{width:24px;height:24px;stroke-width:2;flex:none}
 .big .lucide{width:48px;height:48px}
 .center{text-align:center}
-#score{font-size:64px;font-weight:bold;line-height:1.2;margin:var(--s1) 0}
-#level{display:inline-flex;align-items:center;gap:var(--s1);font-size:20px;font-weight:bold}
 .low{color:var(--low)}.mid{color:var(--mid)}.high{color:var(--high)}
 .row{display:flex;gap:var(--s1);margin-top:var(--s2)}
 button{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;gap:var(--s1);
-  border:2px solid var(--text);background:var(--card);color:var(--text);border-radius:var(--r-btn);font:inherit;cursor:pointer}
-button:active{background:var(--bg)}
-button{touch-action:manipulation}
-button:disabled{border-style:dashed;color:var(--muted)}
+  border:1px solid var(--line);background:var(--card-hi);color:var(--text);border-radius:var(--r-btn);font:inherit;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.98)}
+button:disabled{color:var(--muted);border-style:dashed}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent-hi);outline-offset:2px}
 ul{list-style:none;margin:var(--s2) 0 0;padding:0}
-/* 分析：割合の棒 */
-.factor{padding:var(--s2) 0;border-top:1px solid var(--bg)}
-.factor .tag{display:flex;align-items:center;gap:var(--s1);font-weight:bold}
-.bar{height:8px;border-radius:8px;background:var(--bg);margin-top:var(--s1)}
-.bar i{display:block;height:100%;border-radius:8px;background:var(--high)}
-.bar.other i{background:var(--muted)}
-.factor p{margin:var(--s1) 0 0}
-li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:1px solid var(--bg)}
-/* タブ：選んでいる方は黒く塗る */
-[role="tab"][aria-selected="true"]{background:var(--text);color:var(--card)}
+li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:1px solid var(--line)}
+/* タブ：まとまった1本の帯。選んでいる方は青 */
+[role="tablist"]{background:var(--card);border:1px solid var(--line);border-radius:var(--r-btn);padding:4px;gap:4px}
+[role="tab"]{border:0;background:none;min-height:44px;border-radius:12px;color:var(--muted)}
+[role="tab"][aria-selected="true"]{background:linear-gradient(180deg,var(--accent-hi),var(--accent));color:#fff;box-shadow:0 8px 16px rgba(59,140,246,.35)}
 [hidden]{display:none}
-/* Cmd 連携の入力 */
+/* 場所と更新のしるし（丸い札） */
+.pill{display:inline-flex;align-items:center;gap:var(--s1);padding:0 var(--s2);min-height:32px;border:1px solid var(--line);border-radius:var(--r-pill);font-size:13px;color:var(--muted)}
+.pill i.dot{width:8px;height:8px;border-radius:50%;background:var(--mid);box-shadow:0 0 8px var(--mid)}
+.pill.done i.dot{background:var(--low);box-shadow:0 0 8px var(--low)}
+.status{display:flex;justify-content:center;margin-top:var(--s2)}
+/* いちばん上：大きいアイコンと点数（カードにしない） */
+.hero{text-align:center;padding:var(--s3) 0 var(--s1)}
+.hero-icon{display:inline-grid;place-items:center;width:128px;height:128px;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,currentColor 28%,transparent) 0,transparent 70%)}
+.hero-icon .lucide{width:96px;height:96px;stroke-width:1.5;filter:drop-shadow(0 0 16px currentColor)}
+#score{font-size:64px;font-weight:700;line-height:1.1;margin-top:var(--s1);letter-spacing:-.02em}
+#score small{font-size:20px;color:var(--muted);font-weight:400}
+#level{display:inline-flex;align-items:center;gap:var(--s1);font-size:20px;font-weight:700}
+/* 3つ並びの数字の帯（間に細い線） */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:var(--s2) 0}
+.stats > div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:0 var(--s1)}
+.stats > div + div{border-left:1px solid var(--line)}
+.stats b{font-size:16px}
+.stats small{font-size:13px;color:var(--muted)}
+.stats .lucide{color:var(--accent-hi)}
+.small{font-size:13px}
 label{display:block;margin-top:var(--s2)}
-input{width:100%;min-height:48px;padding:0 var(--s2);border:2px solid var(--muted);border-radius:var(--r-btn);font:inherit}
-/* 週間予報：7日を画面の幅に収めて横に並べる（横に動かさない） */
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:var(--s2);
-  border:1px solid var(--bg);border-radius:var(--r-btn)}
+input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:var(--r-btn);font:inherit}
+/* 週間予報：7日を画面の幅に収めて横に並べる（横に動かさない）。1日ずつ丸います。今日は青 */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:var(--s2)}
 .day{display:flex;flex-direction:column;align-items:center;gap:var(--s1);padding:var(--s2) 0;
-  min-width:0;text-align:center;white-space:nowrap}
-.day + .day{border-left:1px solid var(--bg)}
-.day.today{background:var(--bg)}
-.day .risk{display:flex;flex-direction:column;align-items:center;font-weight:bold}
+  min-width:0;text-align:center;white-space:nowrap;border:1px solid var(--line);border-radius:var(--r-btn);background:rgba(255,255,255,.02)}
+.day.today{background:linear-gradient(180deg,var(--accent-hi),var(--accent));border-color:transparent;box-shadow:0 8px 16px rgba(59,140,246,.35)}
+.day.today .muted{color:rgba(255,255,255,.8)}
+.day.today .risk.low,.day.today .risk.mid,.day.today .risk.high{color:#fff}
+.day .risk{display:flex;flex-direction:column;align-items:center;font-weight:700}
 .day .muted{margin:0}
+.wx-sun{color:var(--mid)} .wx-rain{color:var(--accent-hi)} .wx-cloud{color:#c9ced8} .wx-storm{color:var(--mid)}
+.day.today [class^="wx-"]{color:#fff}
 .cal-msg{grid-column:1/-1;padding:var(--s2)}
 @media (min-width:752px){ main{max-width:720px} }
 /* 気圧グラフ：下の7日の列と横の位置をそろえる */
-#graph{margin-top:var(--s2);border:1px solid transparent}
+#graph{margin-top:var(--s2)}
 #graph svg{display:block;width:100%;height:160px}
 #graph path,#graph line{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
-#graph .grid{stroke:var(--bg);stroke-width:1}
-#graph .now{stroke:var(--muted);stroke-width:2;stroke-dasharray:2 4}
-#graph .base{stroke:var(--muted);stroke-width:2}
+#graph .grid{stroke:var(--line);stroke-width:1}
+#graph .now{stroke:var(--accent-hi);stroke-width:2;stroke-dasharray:2 4}
+#graph .base{stroke:#c9ced8;stroke-width:2}
 #graph .drop-mid{stroke:var(--mid);stroke-width:4}
 #graph .drop-high{stroke:var(--high);stroke-width:8}
-.scale{color:var(--muted);margin:0}
-.legend{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);margin-top:var(--s1)}
+.scale{color:var(--muted);margin:0;font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);margin-top:var(--s1);font-size:13px}
 .legend span{display:flex;align-items:center;gap:var(--s1)}
+/* 分析：割合の棒 */
+.factor{padding:var(--s2) 0;border-top:1px solid var(--line)}
+.factor .tag{display:flex;align-items:center;gap:var(--s1);font-weight:700}
+.bar{height:8px;border-radius:8px;background:var(--line);margin-top:var(--s1)}
+.bar i{display:block;height:100%;border-radius:8px;background:var(--high)}
+.bar.other i{background:var(--muted)}
+.factor p{margin:var(--s1) 0 0}
 /* せまい画面：余白をつめて、予報の文字を小さくする */
 @media (max-width:640px){
-  main{padding:var(--s2) var(--s1)}
+  main{padding:var(--s2) var(--s1) var(--s4)}
   .card{padding:var(--s2) var(--s1)}
-  .cal{font-size:11px;line-height:1.4}
+  .cal{font-size:11px;line-height:1.4;gap:2px}
+  .day{padding:var(--s1) 0}
 }
 </style>
 </head>
@@ -90,15 +118,23 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:2px solid var(--mute
   </div>
 
   <div id="home" role="tabpanel" aria-labelledby="tab-home">
-  <p id="place" class="muted">現在地を確認しています。</p>
-  <div class="row"><button id="locate" onclick="load()"><i data-lucide="map-pin"></i><span>現在地で取り直す</span></button></div>
+  <div class="status"><span id="updated" class="pill"><i class="dot"></i><span>更新しています</span></span></div>
 
-  <section class="card center big">
-    <h2 style="justify-content:center"><i data-lucide="gauge"></i>今日のリスク</h2>
+  <section class="hero" aria-label="今日のリスク">
+    <div id="hero-icon" class="hero-icon"><i data-lucide="gauge"></i></div>
     <div id="score">…</div>
     <div id="level"></div>
     <p id="detail" class="muted"></p>
   </section>
+
+  <section class="card stats" aria-label="今日の数字">
+    <div><i data-lucide="trending-down"></i><b id="st-drop">−</b><small>3時間の下がり幅</small></div>
+    <div><i data-lucide="gauge"></i><b id="st-p">−</b><small>いまの気圧</small></div>
+    <div><i data-lucide="umbrella"></i><b id="st-rain">−</b><small>降水確率</small></div>
+  </section>
+
+  <p id="place" class="muted small center">現在地を確認しています。</p>
+  <div class="row"><button id="locate" onclick="load()"><i data-lucide="map-pin"></i><span>現在地で取り直す</span></button></div>
 
   <section class="card">
     <h2><i data-lucide="calendar-days"></i>週間予報</h2>
@@ -206,6 +242,9 @@ function sky(code) {
   return ["cloud-lightning", "雷雨"];
 }
 
+// 天気のアイコンの色（晴れは黄、雨と雪は青、雷は黄、ほかは白）
+const wxClass = i => /sun/.test(i) ? "wx-sun" : /lightning/.test(i) ? "wx-storm" : /rain|drizzle|snow/.test(i) ? "wx-rain" : "wx-cloud";
+
 function showWeek(week, daily) {
   const round = v => v == null ? "−" : Math.round(v);
   document.getElementById("week").innerHTML = week.map((w, n) => {
@@ -214,7 +253,7 @@ function showWeek(week, daily) {
     const [icon, word] = daily.weather_code[i] == null ? ["circle-help", "不明"] : sky(daily.weather_code[i]);
     return `<div class="day${n === 0 ? " today" : ""}">
       <div><b>${date.getMonth() + 1}/${date.getDate()}</b><br>${n === 0 ? "今日" : "日月火水木金土"[date.getDay()]}</div>
-      <i data-lucide="${icon}"></i><div>${word}</div>
+      <i data-lucide="${icon}" class="${wxClass(icon)}"></i><div>${word}</div>
       <div>${round(daily.temperature_2m_max[i])}°<br>${round(daily.temperature_2m_min[i])}°</div>
       <div class="muted">${round(daily.precipitation_probability_max[i])}%</div>
       <div class="risk ${w.level}"><i data-lucide="${LEVELS[w.level].icon}"></i>${LEVELS[w.level].text}</div>
@@ -301,6 +340,9 @@ async function load() {
   button.disabled = true;
   label.textContent = "取得しています";
   place.textContent = "現在地を確認しています。";
+  const pill = document.getElementById("updated");
+  pill.className = "pill";
+  pill.lastChild.textContent = "更新しています";
   const here = await locate();
   const { lat, lon } = here.error ? YOKOHAMA : here;
   const time = new Date().toLocaleTimeString("ja-JP");
@@ -316,11 +358,19 @@ async function load() {
     const p = d.hourly.pressure_msl;
     const now = d.hourly.time.findIndex(t => new Date(t) >= new Date());
     const r = calcScore(p, Math.max(0, now));
-    document.getElementById("score").textContent = r.score;
+    document.getElementById("score").innerHTML = `${r.score}<small> / 100</small>`;
     lv.className = r.level;
     lv.innerHTML = `<i data-lucide="${LEVELS[r.level].icon}"></i>リスク ${LEVELS[r.level].text}`;
-    document.getElementById("detail").textContent =
-      "3時間での最大の下がり幅は " + r.maxDrop.toFixed(1) + " hPa です。";
+    const hero = document.getElementById("hero-icon");
+    hero.className = "hero-icon " + r.level;
+    hero.innerHTML = `<i data-lucide="${LEVELS[r.level].icon}"></i>`;
+    document.getElementById("detail").textContent = "これから24時間の、3時間での最大の下がり幅で決めています。";
+    document.getElementById("st-drop").textContent = r.maxDrop.toFixed(1) + " hPa";
+    document.getElementById("st-p").textContent = p[Math.max(0, now)] == null ? "−" : Math.round(p[Math.max(0, now)]) + " hPa";
+    const ti = d.daily.time.indexOf(localDate()), rain = d.daily.precipitation_probability_max[ti];
+    document.getElementById("st-rain").textContent = rain == null ? "−" : rain + " %";
+    pill.className = "pill done";
+    pill.lastChild.textContent = `${here.error ? "横浜" : "現在地"}・${time.slice(0, -3)} 更新`;
     const week = calcWeek(d.hourly.time, p);
     todayRisk = week[0];
     showWeek(week, d.daily);
@@ -328,6 +378,7 @@ async function load() {
   } catch (e) {
     document.getElementById("week").innerHTML = '<div class="cal-msg">週間予報が取れませんでした。</div>';
     document.getElementById("score").textContent = "−";
+    pill.lastChild.textContent = "取れませんでした";
     document.getElementById("detail").textContent = "気圧のデータが取れませんでした。";
     document.getElementById("graph").innerHTML = "";
     lv.textContent = "";
@@ -584,7 +635,7 @@ document.getElementById("cmd").textContent = setting() ? `${setting().repo} と�
 function show() {
   const log = JSON.parse(localStorage.getItem("log") || "{}");
   document.getElementById("log").innerHTML = Object.keys(log).sort().reverse().slice(0, 14)
-    .map(k => `<li><i data-lucide="${log[k] ? "frown" : "smile"}"></i>${k} ${log[k] ? "頭痛あり" : "頭痛なし"}</li>`).join("");
+    .map(k => `<li><i data-lucide="${log[k] ? "frown" : "smile"}" class="${log[k] ? "high" : "low"}"></i>${k} ${log[k] ? "頭痛あり" : "頭痛なし"}</li>`).join("");
   lucide.createIcons();
 }
 lucide.createIcons();
