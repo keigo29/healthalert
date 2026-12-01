@@ -34,6 +34,9 @@ button{flex:1;min-height:48px;display:flex;align-items:center;justify-content:ce
 button:active{background:var(--bg)}
 ul{list-style:none;margin:var(--s2) 0 0;padding:0}
 li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:1px solid var(--bg)}
+/* タブ：選んでいる方は黒く塗る */
+[role="tab"][aria-selected="true"]{background:var(--text);color:var(--card)}
+[hidden]{display:none}
 /* Cmd 連携の入力 */
 label{display:block;margin-top:var(--s2)}
 input{width:100%;min-height:48px;padding:0 var(--s2);border:2px solid var(--muted);border-radius:var(--r-btn);font:inherit}
@@ -71,6 +74,12 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:2px solid var(--mute
 <body>
 <main>
   <h1><i data-lucide="brain"></i>頭痛予測</h1>
+  <div class="row" role="tablist">
+    <button role="tab" id="tab-home" aria-controls="home" aria-selected="true" onclick="openTab('home')"><i data-lucide="gauge"></i>予報</button>
+    <button role="tab" id="tab-settings" aria-controls="settings" aria-selected="false" onclick="openTab('settings')"><i data-lucide="settings"></i>設定</button>
+  </div>
+
+  <div id="home" role="tabpanel" aria-labelledby="tab-home">
   <p id="place" class="muted">現在地を確認しています。</p>
   <div class="row"><button id="locate" onclick="load()"><i data-lucide="map-pin"></i>現在地で取り直す</button></div>
 
@@ -101,6 +110,9 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:2px solid var(--mute
     <p id="sync" class="muted" role="status"></p>
     <ul id="log"></ul>
   </section>
+  </div>
+
+  <div id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
 
   <section class="card">
     <h2><i data-lucide="link"></i>Cmd 連携（使う人だけ）</h2>
@@ -115,6 +127,7 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:2px solid var(--mute
     </form>
     <p id="cmd" class="muted" role="status"></p>
   </section>
+  </div>
 </main>
 <script>
 const LEVELS = {
@@ -279,6 +292,13 @@ async function load() {
 function localDate() {
   const n = new Date();
   return [n.getFullYear(), n.getMonth() + 1, n.getDate()].map(v => String(v).padStart(2, "0")).join("-");
+}
+
+function openTab(name) {
+  for (const id of ["home", "settings"]) {
+    document.getElementById(id).hidden = id !== name;
+    document.getElementById("tab-" + id).setAttribute("aria-selected", id === name);
+  }
 }
 
 function rec(v) {

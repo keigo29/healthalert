@@ -9,6 +9,8 @@
 | --- | --- |
 | タイトル | brain |
 | 現在地 | map-pin |
+| 予報タブ | gauge |
+| 設定タブ | settings |
 | Cmd 連携 | link |
 | 連携の解除 | unlink |
 | 気圧 | gauge |
