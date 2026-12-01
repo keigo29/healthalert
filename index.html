@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>頭痛予測</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#f4f6f8">
+<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<style>
+/* デザインルールは DESIGN.md を参照 */
+:root{
+  --bg:#f4f6f8; --card:#fff; --text:#1f2933; --muted:#6b7785;
+  --low:#2a9d4a; --mid:#c78500; --high:#d33a3a;
+  --s1:8px; --s2:16px; --s3:24px; --s4:32px;
+  --r-card:16px; --r-btn:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 sans-serif}
+main{max-width:480px;margin:0 auto;padding:var(--s3) var(--s2)}
+h1,h2{font-size:20px;margin:0;display:flex;align-items:center;gap:var(--s1)}
+.card{background:var(--card);border-radius:var(--r-card);padding:var(--s3);margin-top:var(--s2)}
+.muted{color:var(--muted);margin:var(--s1) 0 0}
+.lucide{width:24px;height:24px;stroke-width:2;flex:none}
+.big .lucide{width:48px;height:48px}
+.center{text-align:center}
+#score{font-size:64px;font-weight:bold;line-height:1.2;margin:var(--s1) 0}
+#level{display:inline-flex;align-items:center;gap:var(--s1);font-size:20px;font-weight:bold}
+.low{color:var(--low)}.mid{color:var(--mid)}.high{color:var(--high)}
+.row{display:flex;gap:var(--s1);margin-top:var(--s2)}
+button{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;gap:var(--s1);
+  border:2px solid var(--text);background:var(--card);color:var(--text);border-radius:var(--r-btn);font:inherit;cursor:pointer}
+button:active{background:var(--bg)}
+ul{list-style:none;margin:var(--s2) 0 0;padding:0}
+li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:1px solid var(--bg)}
+</style>
+</head>
+<body>
+<main>
+  <h1><i data-lucide="brain"></i>頭痛予測</h1>
+  <p class="muted">横浜の気圧の下がり方から、今日のリスクを出します。</p>
+
+  <section class="card center big">
+    <h2 style="justify-content:center"><i data-lucide="gauge"></i>今日のリスク</h2>
+    <div id="score">…</div>
+    <div id="level"></div>
+    <p id="detail" class="muted"></p>
+  </section>
+
+  <section class="card">
+    <h2><i data-lucide="notebook-pen"></i>今日の記録</h2>
+    <div class="row">
+      <button onclick="rec(1)"><i data-lucide="frown"></i>頭痛あり</button>
+      <button onclick="rec(0)"><i data-lucide="smile"></i>頭痛なし</button>
+    </div>
+    <ul id="log"></ul>
+  </section>
+</main>
+<script>
+const LEVELS = {
+  low:  { text: "低め",     icon: "circle-check" },
+  mid:  { text: "やや高め", icon: "triangle-alert" },
+  high: { text: "高め",     icon: "octagon-alert" },
+};
+
+// 3時間で何hPa下がったかの最大値を、今から24時間先まで見る
+function calcScore(p, startIdx) {
+  let maxDrop = 0;
+  for (let i = startIdx; i < Math.min(startIdx + 24, p.length - 3); i++) {
+    maxDrop = Math.max(maxDrop, p[i] - p[i + 3]);
+  }
+  const score = Math.min(100, Math.round(maxDrop * 20));
+  const level = score >= 60 ? "high" : score >= 30 ? "mid" : "low";
+  return { maxDrop, score, level };
+}
+
+async function load() {
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=35.44&longitude=139.64"
+    + "&hourly=pressure_msl&timezone=Asia%2FTokyo&past_days=1&forecast_days=2";
+  const lv = document.getElementById("level");
+  try {
+    const d = await (await fetch(url)).json();
+    const p = d.hourly.pressure_msl;
+    const now = d.hourly.time.findIndex(t => new Date(t) >= new Date());
+    const r = calcScore(p, Math.max(0, now));
+    document.getElementById("score").textContent = r.score;
+    lv.className = r.level;
+    lv.innerHTML = `<i data-lucide="${LEVELS[r.level].icon}"></i>リスク ${LEVELS[r.level].text}`;
+    document.getElementById("detail").textContent =
+      "3時間での最大の下がり幅は " + r.maxDrop.toFixed(1) + " hPa です。";
+  } catch (e) {
+    document.getElementById("score").textContent = "−";
+    document.getElementById("detail").textContent = "気圧のデータが取れませんでした。";
+  }
+  lucide.createIcons();
+}
+
+function rec(v) {
+  const log = JSON.parse(localStorage.getItem("log") || "{}");
+  log[new Date().toISOString().slice(0, 10)] = v;
+  localStorage.setItem("log", JSON.stringify(log));
+  show();
+}
+function show() {
+  const log = JSON.parse(localStorage.getItem("log") || "{}");
+  document.getElementById("log").innerHTML = Object.keys(log).sort().reverse().slice(0, 14)
+    .map(k => `<li><i data-lucide="${log[k] ? "frown" : "smile"}"></i>${k} ${log[k] ? "頭痛あり" : "頭痛なし"}</li>`).join("");
+  lucide.createIcons();
+}
+lucide.createIcons();
+load(); show();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
