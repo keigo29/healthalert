@@ -1,6 +1,7 @@
 // ファイルを変えたら VERSION を上げる
-const VERSION = 'zutsu-v14';
+const VERSION = 'zutsu-v15';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+  'icons/bar-chart.png', 'icons/brain.png', 'icons/calendar.png', 'icons/cloud.png', 'icons/dashboard.png', 'icons/down.png', 'icons/error.png', 'icons/frowning-face.png', 'icons/help.png', 'icons/high-priority.png', 'icons/journal.png', 'icons/keep-dry.png', 'icons/link.png', 'icons/ok.png', 'icons/partly-cloudy-day.png', 'icons/search.png', 'icons/slightly-smiling-face.png', 'icons/snow.png', 'icons/storm.png', 'icons/sun.png', 'icons/umbrella.png', 'icons/windy-weather.png',
   'https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js'];
 
 self.addEventListener('install', e => {

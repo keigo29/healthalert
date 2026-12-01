@@ -8,32 +8,27 @@
 - 3つ並びの帯：3時間の下がり幅・いまの気圧・降水確率。アイコン（青）、数字（16px）、名前（13px）を縦に並べ、間に細い線
 
 ## アイコン
-- アイコンは Lucide だけを使う（https://lucide.dev）。他のアイコンや絵文字は使わない
-- 大きさは 24px が基本。大きく見せるときは 48px、点数の上のリスクのアイコンだけ 96px。線の太さは 2（96px のときは 1.5）
-- 天気のアイコンは色をつける：晴れは黄、雨・雪は青、雷は黄、くもり・きりは白。今日の列では白
-- 色は文字と同じ色（currentColor）。アイコンだけで意味を伝えず、必ず文字を添える
+- 中身を表すアイコン（天気・リスク・数字の帯・顔・見出し・タイトル）は **Icons8 の 3D Fluency**（https://icons8.jp/）。`icons/` に PNG を入れて使う（通信がなくても出るように sw.js の FILES にも足す）
+- タブとボタンの記号（予報・分析・設定・現在地・連携する・解除する）は Lucide（線のアイコン。色は文字と同じ）
+- ほかのアイコンや絵文字は使わない。アイコンだけで意味を伝えず、必ず文字を添える（だから img の alt は空）
+- 大きさは 24px が基本。数字の帯と週間予報の天気は 32px、タイトルは 32px、点数の上のリスクのアイコンだけ 96px（リスクの色の光をうしろに）
+- Icons8 の決まりで、画面のいちばん下に「アイコン：Icons8」のリンクを置く
+- 新しいアイコンは `https://img.icons8.com/3d-fluency/96/名前.png`（点数の上の3つだけ 192）から取る
 
-| 場所 | アイコン名 |
+| 場所 | 3D Fluency（icons/） |
 | --- | --- |
 | タイトル | brain |
-| 現在地 | map-pin |
-| 予報タブ | gauge |
-| 分析タブ | chart-column |
-| トリガーの候補 | search |
-| 設定タブ | settings |
-| Cmd 連携 | link |
-| 連携の解除 | unlink |
-| 気圧・いまの気圧 | gauge |
-| 3時間の下がり幅 | trending-down |
-| 降水確率 | umbrella |
-| リスク低め | circle-check |
-| リスクやや高め | triangle-alert |
-| リスク高め | octagon-alert |
-| 頭痛あり | frown |
-| 頭痛なし | smile |
-| 記録 | notebook-pen |
-| 週間予報 | calendar-days |
-| 天気 | sun・cloud-sun・cloud・cloud-fog・cloud-drizzle・cloud-rain・cloud-snow・cloud-lightning（不明は circle-help） |
+| リスク低め・やや高め・高め | ok・error・high-priority |
+| 3時間の下がり幅・いまの気圧・降水確率 | down・dashboard・umbrella |
+| 頭痛あり・頭痛なし | frowning-face・slightly-smiling-face |
+| 見出し：週間予報・今日の記録・要因分析・トリガーの候補・リスクと実際・頭痛があった日・Cmd 連携 | calendar・journal・bar-chart・search・dashboard・frowning-face・link |
+| 天気：快晴・晴れ・くもり・きり・霧雨と雨・雪・雷雨・不明 | sun・partly-cloudy-day・cloud・windy-weather・keep-dry・snow・storm・help |
+
+| 場所 | Lucide |
+| --- | --- |
+| 予報タブ・分析タブ・設定タブ | gauge・chart-column・settings |
+| 現在地で取り直す | map-pin |
+| 連携する・解除する | link・unlink |
 
 ## 週間予報の並び
 - カレンダーのように、7日を横に並べる。1日ずつ角の丸い札にし、今日の札は青。7日は画面の幅に収め、横に動かさない。幅 640px 以下は予報の文字を 11px にする（下の「文字の大きさ」の例外）

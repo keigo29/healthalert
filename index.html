@@ -53,7 +53,7 @@ li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:
 .hero{text-align:center;padding:var(--s3) 0 var(--s1)}
 .hero-icon{display:inline-grid;place-items:center;width:128px;height:128px;border-radius:50%;
   background:radial-gradient(circle,color-mix(in srgb,currentColor 28%,transparent) 0,transparent 70%)}
-.hero-icon .lucide{width:96px;height:96px;stroke-width:1.5;filter:drop-shadow(0 0 16px currentColor)}
+.hero-icon .i8.xl{width:96px;height:96px;filter:drop-shadow(0 8px 24px color-mix(in srgb,currentColor 55%,transparent))}
 #score{font-size:64px;font-weight:700;line-height:1.1;margin-top:var(--s1);letter-spacing:-.02em}
 #score small{font-size:20px;color:var(--muted);font-weight:400}
 #level{display:inline-flex;align-items:center;gap:var(--s1);font-size:20px;font-weight:700}
@@ -63,7 +63,10 @@ li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:
 .stats > div + div{border-left:1px solid var(--line)}
 .stats b{font-size:16px}
 .stats small{font-size:13px;color:var(--muted)}
-.stats .lucide{color:var(--accent-hi)}
+.i8{width:24px;height:24px;flex:none;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.i8.md{width:32px;height:32px}
+.day .i8.wx{width:32px;height:32px}
+h1 .i8{width:32px;height:32px}
 .small{font-size:13px}
 label{display:block;margin-top:var(--s2)}
 input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:var(--r-btn);font:inherit}
@@ -76,8 +79,6 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
 .day.today .risk.low,.day.today .risk.mid,.day.today .risk.high{color:#fff}
 .day .risk{display:flex;flex-direction:column;align-items:center;font-weight:700}
 .day .muted{margin:0}
-.wx-sun{color:var(--mid)} .wx-rain{color:var(--accent-hi)} .wx-cloud{color:#c9ced8} .wx-storm{color:var(--mid)}
-.day.today [class^="wx-"]{color:#fff}
 .cal-msg{grid-column:1/-1;padding:var(--s2)}
 @media (min-width:752px){ main{max-width:720px} }
 /* 気圧グラフ：下の7日の列と横の位置をそろえる */
@@ -110,7 +111,7 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
 </head>
 <body>
 <main>
-  <h1><i data-lucide="brain"></i>頭痛予測</h1>
+  <h1><img class="i8" src="icons/brain.png" alt="">頭痛予測</h1>
   <div class="row" role="tablist">
     <button role="tab" id="tab-home" aria-controls="home" aria-selected="true" onclick="openTab('home')"><i data-lucide="gauge"></i>予報</button>
     <button role="tab" id="tab-analysis" aria-controls="analysis" aria-selected="false" onclick="openTab('analysis')"><i data-lucide="chart-column"></i>分析</button>
@@ -121,37 +122,37 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
   <div class="status"><span id="updated" class="pill"><i class="dot"></i><span>更新しています</span></span></div>
 
   <section class="hero" aria-label="今日のリスク">
-    <div id="hero-icon" class="hero-icon"><i data-lucide="gauge"></i></div>
+    <div id="hero-icon" class="hero-icon"><img class="i8 xl" src="icons/dashboard.png" alt=""></div>
     <div id="score">…</div>
     <div id="level"></div>
     <p id="detail" class="muted"></p>
   </section>
 
   <section class="card stats" aria-label="今日の数字">
-    <div><i data-lucide="trending-down"></i><b id="st-drop">−</b><small>3時間の下がり幅</small></div>
-    <div><i data-lucide="gauge"></i><b id="st-p">−</b><small>いまの気圧</small></div>
-    <div><i data-lucide="umbrella"></i><b id="st-rain">−</b><small>降水確率</small></div>
+    <div><img class="i8 md" src="icons/down.png" alt=""><b id="st-drop">−</b><small>3時間の下がり幅</small></div>
+    <div><img class="i8 md" src="icons/dashboard.png" alt=""><b id="st-p">−</b><small>いまの気圧</small></div>
+    <div><img class="i8 md" src="icons/umbrella.png" alt=""><b id="st-rain">−</b><small>降水確率</small></div>
   </section>
 
   <p id="place" class="muted small center">現在地を確認しています。</p>
   <div class="row"><button id="locate" onclick="load()"><i data-lucide="map-pin"></i><span>現在地で取り直す</span></button></div>
 
   <section class="card">
-    <h2><i data-lucide="calendar-days"></i>週間予報</h2>
+    <h2><img class="i8" src="icons/calendar.png" alt="">週間予報</h2>
     <p class="muted">グラフは気圧の動きです。表は上から、天気、気温、降水確率、リスク、気圧の高い値と低い値（hPa）、3時間の下がり幅です。</p>
     <div id="graph"></div>
     <div class="legend">
-      <span class="mid"><i data-lucide="triangle-alert"></i>黄の太線：下がり方やや大</span>
-      <span class="high"><i data-lucide="octagon-alert"></i>赤の極太線：下がり方大</span>
+      <span class="mid"><img class="i8" src="icons/error.png" alt="">黄の太線：下がり方やや大</span>
+      <span class="high"><img class="i8" src="icons/high-priority.png" alt="">赤の極太線：下がり方大</span>
     </div>
     <div id="week" class="cal"></div>
   </section>
 
   <section class="card">
-    <h2><i data-lucide="notebook-pen"></i>今日の記録</h2>
+    <h2><img class="i8" src="icons/journal.png" alt="">今日の記録</h2>
     <div class="row">
-      <button onclick="rec(1)"><i data-lucide="frown"></i>頭痛あり</button>
-      <button onclick="rec(0)"><i data-lucide="smile"></i>頭痛なし</button>
+      <button onclick="rec(1)"><img class="i8" src="icons/frowning-face.png" alt="">頭痛あり</button>
+      <button onclick="rec(0)"><img class="i8" src="icons/slightly-smiling-face.png" alt="">頭痛なし</button>
     </div>
     <p id="sync" class="muted" role="status"></p>
     <ul id="log"></ul>
@@ -160,23 +161,23 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
 
   <div id="analysis" role="tabpanel" aria-labelledby="tab-analysis" hidden>
   <section class="card">
-    <h2><i data-lucide="chart-column"></i>要因・トリガー分析</h2>
+    <h2><img class="i8" src="icons/bar-chart.png" alt="">要因・トリガー分析</h2>
     <p class="muted">「今日の記録」で押した頭痛あり・なしと、その日の気圧・気温・湿度・雨をくらべます。AI は使わず、日数を数えるだけです。記録はこの端末から出しません（天気を取るときに送るのは、場所と日付だけです）。</p>
     <p id="a-place" class="muted"></p>
     <div id="a-sum"></div>
   </section>
   <section class="card">
-    <h2><i data-lucide="search"></i>トリガーの候補</h2>
+    <h2><img class="i8" src="icons/search.png" alt="">トリガーの候補</h2>
     <p class="muted">その条件の日と、ほかの日で、頭痛があった割合をくらべます。差が大きい順です。</p>
     <div id="a-factors"></div>
   </section>
   <section class="card">
-    <h2><i data-lucide="gauge"></i>リスクと実際の頭痛</h2>
+    <h2><img class="i8" src="icons/dashboard.png" alt="">リスクと実際の頭痛</h2>
     <p class="muted">その日の実際の気圧の動きを、予報と同じ基準でリスクにして、頭痛があった割合を出します。</p>
     <div id="a-levels"></div>
   </section>
   <section class="card">
-    <h2><i data-lucide="frown"></i>頭痛があった日の天気</h2>
+    <h2><img class="i8" src="icons/frowning-face.png" alt="">頭痛があった日の天気</h2>
     <ul id="a-days"></ul>
   </section>
   </div>
@@ -184,7 +185,7 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
   <div id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
 
   <section class="card">
-    <h2><i data-lucide="link"></i>Cmd 連携（使う人だけ）</h2>
+    <h2><img class="i8" src="icons/link.png" alt="">Cmd 連携（使う人だけ）</h2>
     <p class="muted">連携すると、記録を GitHub の Cmd の今日のノートにも書きます。鍵はこの端末のブラウザにだけ保存します。鍵は、そのリポジトリの Contents の読み書きだけを許可して作ってください。</p>
     <form onsubmit="connect(event)">
       <label>リポジトリ<input id="repo" placeholder="ユーザー名/Cmd" required pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+" autocapitalize="off" autocomplete="off"></label>
@@ -197,13 +198,16 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
     <p id="cmd" class="muted" role="status"></p>
   </section>
   </div>
+  <p class="muted small center"><a href="https://icons8.jp/" target="_blank" rel="noopener" style="color:inherit">アイコン：Icons8</a></p>
 </main>
 <script>
 const LEVELS = {
-  low:  { text: "低め",     icon: "circle-check" },
-  mid:  { text: "やや高め", icon: "triangle-alert" },
-  high: { text: "高め",     icon: "octagon-alert" },
+  low:  { text: "低め",     icon: "circle-check",   pic: "ok" },
+  mid:  { text: "やや高め", icon: "triangle-alert", pic: "error" },
+  high: { text: "高め",     icon: "octagon-alert",  pic: "high-priority" },
 };
+// Icons8 の 3D Fluency のアイコン（icons/ に入れてある。文字を必ず添えるので alt は空）
+const pic = (name, cls = "") => `<img class="i8${cls ? " " + cls : ""}" src="icons/${name}.png" alt="">`;
 
 // 下がり幅から点数とリスクを決める
 function rate(maxDrop) {
@@ -231,32 +235,29 @@ function calcWeek(time, p) {
 // 天気の番号を、アイコンと言葉にする
 function sky(code) {
   if (code === 0) return ["sun", "快晴"];
-  if (code <= 2) return ["cloud-sun", "晴れ"];
+  if (code <= 2) return ["partly-cloudy-day", "晴れ"];
   if (code === 3) return ["cloud", "くもり"];
-  if (code <= 48) return ["cloud-fog", "きり"];
-  if (code <= 57) return ["cloud-drizzle", "霧雨"];
-  if (code <= 67) return ["cloud-rain", "雨"];
-  if (code <= 77) return ["cloud-snow", "雪"];
-  if (code <= 82) return ["cloud-rain", "雨"];
-  if (code <= 86) return ["cloud-snow", "雪"];
-  return ["cloud-lightning", "雷雨"];
+  if (code <= 48) return ["windy-weather", "きり"];
+  if (code <= 57) return ["keep-dry", "霧雨"];
+  if (code <= 67) return ["keep-dry", "雨"];
+  if (code <= 77) return ["snow", "雪"];
+  if (code <= 82) return ["keep-dry", "雨"];
+  if (code <= 86) return ["snow", "雪"];
+  return ["storm", "雷雨"];
 }
-
-// 天気のアイコンの色（晴れは黄、雨と雪は青、雷は黄、ほかは白）
-const wxClass = i => /sun/.test(i) ? "wx-sun" : /lightning/.test(i) ? "wx-storm" : /rain|drizzle|snow/.test(i) ? "wx-rain" : "wx-cloud";
 
 function showWeek(week, daily) {
   const round = v => v == null ? "−" : Math.round(v);
   document.getElementById("week").innerHTML = week.map((w, n) => {
     const date = new Date(w.date + "T00:00");
     const i = daily.time.indexOf(w.date);
-    const [icon, word] = daily.weather_code[i] == null ? ["circle-help", "不明"] : sky(daily.weather_code[i]);
+    const [icon, word] = daily.weather_code[i] == null ? ["help", "不明"] : sky(daily.weather_code[i]);
     return `<div class="day${n === 0 ? " today" : ""}">
       <div><b>${date.getMonth() + 1}/${date.getDate()}</b><br>${n === 0 ? "今日" : "日月火水木金土"[date.getDay()]}</div>
-      <i data-lucide="${icon}" class="${wxClass(icon)}"></i><div>${word}</div>
+      ${pic(icon, "wx")}<div>${word}</div>
       <div>${round(daily.temperature_2m_max[i])}°<br>${round(daily.temperature_2m_min[i])}°</div>
       <div class="muted">${round(daily.precipitation_probability_max[i])}%</div>
-      <div class="risk ${w.level}"><i data-lucide="${LEVELS[w.level].icon}"></i>${LEVELS[w.level].text}</div>
+      <div class="risk ${w.level}">${pic(LEVELS[w.level].pic)}${LEVELS[w.level].text}</div>
       <div class="muted">${w.max.toFixed(0)}<br>${w.min.toFixed(0)}</div>
       <div>下 ${w.maxDrop.toFixed(1)}</div>
     </div>`;
@@ -360,10 +361,10 @@ async function load() {
     const r = calcScore(p, Math.max(0, now));
     document.getElementById("score").innerHTML = `${r.score}<small> / 100</small>`;
     lv.className = r.level;
-    lv.innerHTML = `<i data-lucide="${LEVELS[r.level].icon}"></i>リスク ${LEVELS[r.level].text}`;
+    lv.innerHTML = `${pic(LEVELS[r.level].pic)}リスク ${LEVELS[r.level].text}`;
     const hero = document.getElementById("hero-icon");
     hero.className = "hero-icon " + r.level;
-    hero.innerHTML = `<i data-lucide="${LEVELS[r.level].icon}"></i>`;
+    hero.innerHTML = pic(LEVELS[r.level].pic, "xl");
     document.getElementById("detail").textContent = "これから24時間の、3時間での最大の下がり幅で決めています。";
     document.getElementById("st-drop").textContent = r.maxDrop.toFixed(1) + " hPa";
     document.getElementById("st-p").textContent = p[Math.max(0, now)] == null ? "−" : Math.round(p[Math.max(0, now)]) + " hPa";
@@ -502,10 +503,10 @@ async function analyze() {
   }).sort((x, y) => (y.diff ?? -999) - (x.diff ?? -999));
   $("a-factors").innerHTML = rows.map(r => {
     let tag;
-    if (r.diff == null || r.n < 3 || r.m < 3) tag = '<span class="tag muted"><i data-lucide="circle-help"></i>まだ日数が足りません</span>';
-    else if (r.diff >= 30 && r.a >= 2) tag = '<span class="tag high"><i data-lucide="octagon-alert"></i>トリガーの可能性が高い</span>';
-    else if (r.diff >= 15 && r.a >= 2) tag = '<span class="tag mid"><i data-lucide="triangle-alert"></i>トリガーかもしれない</span>';
-    else tag = '<span class="tag low"><i data-lucide="circle-check"></i>あまり関係なさそう</span>';
+    if (r.diff == null || r.n < 3 || r.m < 3) tag = `<span class="tag muted">${pic("help")}まだ日数が足りません</span>`;
+    else if (r.diff >= 30 && r.a >= 2) tag = `<span class="tag high">${pic("high-priority")}トリガーの可能性が高い</span>`;
+    else if (r.diff >= 15 && r.a >= 2) tag = `<span class="tag mid">${pic("error")}トリガーかもしれない</span>`;
+    else tag = `<span class="tag low">${pic("ok")}あまり関係なさそう</span>`;
     return `<div class="factor">${tag}<div>${r.name}</div>
       <p>この条件の日：頭痛 ${r.a} / ${r.n}日（${pct(r.a, r.n)}%）</p>${bar(r.a, r.n)}
       <p class="muted">ほかの日：頭痛 ${r.b} / ${r.m}日（${pct(r.b, r.m)}%）</p>${bar(r.b, r.m, true)}</div>`;
@@ -514,14 +515,14 @@ async function analyze() {
   // 実際の気圧の動きでのリスク別
   $("a-levels").innerHTML = ["high", "mid", "low"].map(l => {
     const g = recs.filter(r => rate(r.drop).level === l), a = g.filter(r => r.head).length;
-    return `<div class="factor"><span class="tag ${l}"><i data-lucide="${LEVELS[l].icon}"></i>リスク ${LEVELS[l].text}の日</span>
+    return `<div class="factor"><span class="tag ${l}">${pic(LEVELS[l].pic)}リスク ${LEVELS[l].text}の日</span>
       ${g.length ? `<p>頭痛 ${a} / ${g.length}日（${pct(a, g.length)}%）</p>${bar(a, g.length)}` : '<p class="muted">この日はまだありません。</p>'}</div>`;
   }).join("");
 
   // 頭痛があった日
   const f1 = v => v == null ? "−" : (v > 0 ? "+" : "") + v.toFixed(1);
   $("a-days").innerHTML = heads.slice().reverse().slice(0, 14).map(r =>
-    `<li><i data-lucide="frown"></i><div>${r.date}（${"日月火水木金土"[new Date(r.date + "T00:00").getDay()]}）<br>
+    `<li>${pic("frowning-face")}<div>${r.date}（${"日月火水木金土"[new Date(r.date + "T00:00").getDay()]}）<br>
       <span class="muted">3時間の下がり ${r.drop.toFixed(1)}hPa・前の日から ${f1(r.pDiff)}hPa・気温差 ${r.tRange.toFixed(0)}℃・湿度 ${Math.round(r.hum)}%・雨 ${r.rain.toFixed(1)}mm</span></div></li>`
   ).join("") || "<li>頭痛の記録はまだありません。</li>";
   lucide.createIcons();
@@ -635,7 +636,7 @@ document.getElementById("cmd").textContent = setting() ? `${setting().repo} と�
 function show() {
   const log = JSON.parse(localStorage.getItem("log") || "{}");
   document.getElementById("log").innerHTML = Object.keys(log).sort().reverse().slice(0, 14)
-    .map(k => `<li><i data-lucide="${log[k] ? "frown" : "smile"}" class="${log[k] ? "high" : "low"}"></i>${k} ${log[k] ? "頭痛あり" : "頭痛なし"}</li>`).join("");
+    .map(k => `<li>${pic(log[k] ? "frowning-face" : "slightly-smiling-face")}${k} ${log[k] ? "頭痛あり" : "頭痛なし"}</li>`).join("");
   lucide.createIcons();
 }
 lucide.createIcons();
