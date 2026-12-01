@@ -45,6 +45,18 @@ li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:
 .day .muted{margin:0}
 .cal-msg{grid-column:1/-1;padding:var(--s2)}
 @media (min-width:752px){ main{max-width:720px} }
+/* 気圧グラフ：下の7日の列と横の位置をそろえる */
+#graph{margin-top:var(--s2);border:1px solid transparent}
+#graph svg{display:block;width:100%;height:160px}
+#graph path,#graph line{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+#graph .grid{stroke:var(--bg);stroke-width:1}
+#graph .now{stroke:var(--muted);stroke-width:2;stroke-dasharray:2 4}
+#graph .base{stroke:var(--muted);stroke-width:2}
+#graph .drop-mid{stroke:var(--mid);stroke-width:4}
+#graph .drop-high{stroke:var(--high);stroke-width:8}
+.scale{color:var(--muted);margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);margin-top:var(--s1)}
+.legend span{display:flex;align-items:center;gap:var(--s1)}
 /* せまい画面：余白をつめて、予報の文字を小さくする */
 @media (max-width:640px){
   main{padding:var(--s2) var(--s1)}
@@ -67,7 +79,12 @@ li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:
 
   <section class="card">
     <h2><i data-lucide="calendar-days"></i>週間予報</h2>
-    <p class="muted">上から、天気、気温、降水確率、リスク、気圧の高い値と低い値（hPa）、3時間の下がり幅です。</p>
+    <p class="muted">グラフは気圧の動きです。表は上から、天気、気温、降水確率、リスク、気圧の高い値と低い値（hPa）、3時間の下がり幅です。</p>
+    <div id="graph"></div>
+    <div class="legend">
+      <span class="mid"><i data-lucide="triangle-alert"></i>黄の太線：下がり方やや大</span>
+      <span class="high"><i data-lucide="octagon-alert"></i>赤の極太線：下がり方大</span>
+    </div>
     <div id="week" class="cal"></div>
   </section>
 
@@ -142,6 +159,40 @@ function showWeek(week, daily) {
   }).join("");
 }
 
+// 7日分の気圧を折れ線にする。3時間で下がる区間は、週間予報と同じ基準で太くする
+function showGraph(week, time, p) {
+  const start = time.findIndex(t => t.startsWith(week[0].date));
+  const v = p.slice(start, start + week.length * 24);
+  const known = v.filter(x => x != null);
+  const min = Math.floor(Math.min(...known)), max = Math.ceil(Math.max(...known));
+  const W = 700, H = 160;
+  const x = i => i * W / (week.length * 24);
+  const y = q => 8 + (max - q) * (H - 16) / (max - min || 1);
+  const seg = (a, b) => v[a] == null || v[b] == null ? "" : `M${x(a)} ${y(v[a])}L${x(b)} ${y(v[b])}`;
+  const paths = { base: "", "drop-mid": "", "drop-high": "" };
+  const levels = v.map(() => "low");
+  v.forEach((q, i) => {
+    const next = p[start + i + 3];
+    if (q == null || next == null) return;
+    const { level } = rate(q - next);
+    if (level === "low") return;
+    for (let j = i; j < Math.min(i + 3, v.length); j++) if (levels[j] !== "high") levels[j] = level;
+  });
+  for (let i = 0; i < v.length - 1; i++) {
+    paths.base += seg(i, i + 1);
+    if (levels[i] !== "low") paths["drop-" + levels[i]] += seg(i, i + 1);
+  }
+  const now = (Date.now() - new Date(week[0].date + "T00:00")) / 3600000;
+  const lines = week.slice(1).map((_, n) => `<line class="grid" x1="${x((n + 1) * 24)}" x2="${x((n + 1) * 24)}" y1="0" y2="${H}"/>`).join("");
+  document.getElementById("graph").innerHTML =
+    `<p class="scale">上の端 ${max} hPa</p>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="7日間の気圧グラフ">
+      ${lines}<line class="now" x1="${x(now)}" x2="${x(now)}" y1="0" y2="${H}"/>
+      ${Object.entries(paths).map(([c, d]) => `<path class="${c}" d="${d}"/>`).join("")}
+    </svg>
+    <p class="scale">下の端 ${min} hPa（点線は今）</p>`;
+}
+
 // 3時間で何hPa下がったかの最大値を、今から24時間先まで見る
 function calcScore(p, startIdx) {
   let maxDrop = 0;
@@ -165,7 +216,9 @@ async function load() {
     lv.innerHTML = `<i data-lucide="${LEVELS[r.level].icon}"></i>リスク ${LEVELS[r.level].text}`;
     document.getElementById("detail").textContent =
       "3時間での最大の下がり幅は " + r.maxDrop.toFixed(1) + " hPa です。";
-    showWeek(calcWeek(d.hourly.time, p), d.daily);
+    const week = calcWeek(d.hourly.time, p);
+    showWeek(week, d.daily);
+    showGraph(week, d.hourly.time, p);
   } catch (e) {
     document.getElementById("week").innerHTML = '<div class="cal-msg">週間予報が取れませんでした。</div>';
     document.getElementById("score").textContent = "−";
