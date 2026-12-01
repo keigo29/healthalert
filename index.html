@@ -29,7 +29,9 @@ catch (e) { document.documentElement.dataset.theme = "cute"; }
 }
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(120% 60% at 50% 0,#22242a 0,var(--bg) 60%) fixed,var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
-main{max-width:480px;margin:0 auto;padding:var(--s3) var(--s2) var(--s4)}
+/* 横に動かないように（中身が少しはみ出しても、画面ごと横にずれない） */
+html,body{overflow-x:clip;max-width:100%}
+main{max-width:480px;margin:0 auto;padding:var(--s3) var(--s3) var(--s4)}
 h1,h2{font-size:20px;margin:0;display:flex;align-items:center;gap:var(--s1)}
 h1{justify-content:center}
 .card{background:linear-gradient(180deg,var(--card-hi),var(--card));border:1px solid var(--line);border-radius:var(--r-card);
@@ -78,6 +80,9 @@ li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:
 h1 .i8{width:32px;height:32px}
 .small{font-size:13px}
 label{display:block;margin-top:var(--s2)}
+/* iPhone の Safari は日付・時刻の欄が幅いっぱいより広くなるので、幅をそろえる */
+input{display:block;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;text-align:left}
+input::-webkit-date-and-time-value{text-align:left}
 input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:var(--r-btn);font:inherit}
 /* 週間予報：7日を画面の幅に収めて横に並べる（横に動かさない）。1日ずつ丸います。今日は青 */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:var(--s2)}
@@ -111,8 +116,10 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
 .factor p{margin:var(--s1) 0 0}
 /* せまい画面：余白をつめて、予報の文字を小さくする */
 @media (max-width:640px){
-  main{padding:var(--s2) var(--s1) var(--s4)}
-  .card{padding:var(--s2) var(--s1)}
+  main{padding:var(--s2) var(--s2) var(--s4)}
+  .card{padding:var(--s2) var(--s2);margin-top:var(--s3)}
+  .day{overflow:hidden}
+  .day .risk{white-space:normal;line-height:1.25;word-break:keep-all}
   .cal{font-size:11px;line-height:1.4;gap:2px}
   .day{padding:var(--s1) 0}
 }
@@ -464,7 +471,7 @@ function showWeek(week, daily) {
       ${pic(icon, "wx")}<div>${word}</div>
       <div>${round(daily.temperature_2m_max[i])}°<br>${round(daily.temperature_2m_min[i])}°</div>
       <div class="muted">${round(daily.precipitation_probability_max[i])}%</div>
-      <div class="risk ${w.level}">${pic(LEVELS[w.level].pic)}${LEVELS[w.level].text}</div>
+      <div class="risk ${w.level}">${pic(LEVELS[w.level].pic)}${LEVELS[w.level].text.replace("やや", "やや<wbr>")}</div>
       <div class="muted">${w.max.toFixed(0)}<br>${w.min.toFixed(0)}</div>
       <div>下 ${w.maxDrop.toFixed(1)}</div>
     </div>`;
