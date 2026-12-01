@@ -32,6 +32,8 @@ h1,h2{font-size:20px;margin:0;display:flex;align-items:center;gap:var(--s1)}
 button{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;gap:var(--s1);
   border:2px solid var(--text);background:var(--card);color:var(--text);border-radius:var(--r-btn);font:inherit;cursor:pointer}
 button:active{background:var(--bg)}
+button{touch-action:manipulation}
+button:disabled{border-style:dashed;color:var(--muted)}
 ul{list-style:none;margin:var(--s2) 0 0;padding:0}
 li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:1px solid var(--bg)}
 /* タブ：選んでいる方は黒く塗る */
@@ -81,7 +83,7 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:2px solid var(--mute
 
   <div id="home" role="tabpanel" aria-labelledby="tab-home">
   <p id="place" class="muted">現在地を確認しています。</p>
-  <div class="row"><button id="locate" onclick="load()"><i data-lucide="map-pin"></i>現在地で取り直す</button></div>
+  <div class="row"><button id="locate" onclick="load()"><i data-lucide="map-pin"></i><span>現在地で取り直す</span></button></div>
 
   <section class="card center big">
     <h2 style="justify-content:center"><i data-lucide="gauge"></i>今日のリスク</h2>
@@ -237,30 +239,40 @@ function calcScore(p, startIdx) {
 // 現在地が取れないときに使う場所
 const YOKOHAMA = { lat: 35.44, lon: 139.64 };
 
-// 使う人の現在地。取れないときは null。緯度と経度は小数2桁（約1km）に丸めて送る
+// 取れなかった理由と直し方（番号はブラウザの決まり：1 許可なし、2 場所が分からない、3 時間切れ）
+const REASONS = {
+  1: "位置情報が許可されていません。端末の設定の位置情報と、ブラウザのこのサイトへの許可を確認してください。",
+  2: "端末が場所を特定できません。端末の位置情報がオンか、通信できるかを確認してください。",
+  3: "時間内に取れませんでした。もう一度押してください。",
+};
+
+// 使う人の現在地。取れないときは理由。緯度と経度は小数2桁（約1km）に丸めて送る
 function locate() {
   return new Promise(resolve => {
-    if (!navigator.geolocation) return resolve(null);
+    if (!navigator.geolocation) return resolve({ error: "このブラウザでは位置情報が使えません。Safari か Chrome で開いてください。" });
     // 許可の確認に答えがないままでも、予報は出す
-    const timer = setTimeout(() => resolve(null), 15000);
+    const timer = setTimeout(() => resolve({ error: REASONS[3] }), 15000);
     const done = v => { clearTimeout(timer); resolve(v); };
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => done({ lat: coords.latitude.toFixed(2), lon: coords.longitude.toFixed(2) }),
-      () => done(null),
-      { timeout: 10000, maximumAge: 600000 });
+      e => done({ error: REASONS[e.code] || REASONS[2] }),
+      { timeout: 10000, maximumAge: 0 });
   });
 }
 
 async function load() {
   const button = document.getElementById("locate");
   const place = document.getElementById("place");
+  const label = button.querySelector("span");
   button.disabled = true;
+  label.textContent = "取得しています";
   place.textContent = "現在地を確認しています。";
   const here = await locate();
-  const { lat, lon } = here || YOKOHAMA;
-  place.textContent = here
-    ? "現在地の気圧の下がり方から、今日のリスクを出します。"
-    : "現在地が取れないため、横浜の予報を表示しています。位置情報の許可を確認してください。";
+  const { lat, lon } = here.error ? YOKOHAMA : here;
+  const time = new Date().toLocaleTimeString("ja-JP");
+  place.textContent = here.error
+    ? `横浜の予報を表示しています。${here.error}（${time} 確認）`
+    : `現在地（緯度 ${lat}、経度 ${lon}）の予報を表示しています。（${time} 取得）`;
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
     + "&hourly=pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&past_days=1&forecast_days=8";
   const lv = document.getElementById("level");
@@ -285,6 +297,7 @@ async function load() {
     lv.textContent = "";
   }
   button.disabled = false;
+  label.textContent = "現在地で取り直す";
   lucide.createIcons();
 }
 
