@@ -15,6 +15,7 @@
 | 頭痛あり | frown |
 | 頭痛なし | smile |
 | 記録 | notebook-pen |
+| 週間予報 | calendar-days |
 
 ## 色（CSS 変数）
 - --bg 背景、--card カード、--text 文字、--muted 補足の文字

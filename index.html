@@ -49,6 +49,12 @@ li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:
   </section>
 
   <section class="card">
+    <h2><i data-lucide="calendar-days"></i>週間予報</h2>
+    <p class="muted">日ごとの気圧の幅と、3時間での最大の下がり幅です。</p>
+    <ul id="week"></ul>
+  </section>
+
+  <section class="card">
     <h2><i data-lucide="notebook-pen"></i>今日の記録</h2>
     <div class="row">
       <button onclick="rec(1)"><i data-lucide="frown"></i>頭痛あり</button>
@@ -64,20 +70,50 @@ const LEVELS = {
   high: { text: "高め",     icon: "octagon-alert" },
 };
 
+// 下がり幅から点数とリスクを決める
+function rate(maxDrop) {
+  const score = Math.min(100, Math.round(maxDrop * 20));
+  const level = score >= 60 ? "high" : score >= 30 ? "mid" : "low";
+  return { maxDrop, score, level };
+}
+
+// 今日から7日分。日ごとに、その時間から3時間の下がり幅の最大を見る
+function calcWeek(time, p) {
+  const n = new Date();
+  const today = [n.getFullYear(), n.getMonth() + 1, n.getDate()].map(v => String(v).padStart(2, "0")).join("-");
+  const days = {};
+  time.forEach((t, i) => {
+    const date = t.slice(0, 10);
+    if (date < today || p[i] == null) return;
+    const day = days[date] ||= { date, min: p[i], max: p[i], drop: 0 };
+    day.min = Math.min(day.min, p[i]);
+    day.max = Math.max(day.max, p[i]);
+    if (p[i + 3] != null) day.drop = Math.max(day.drop, p[i] - p[i + 3]);
+  });
+  return Object.values(days).slice(0, 7).map(day => ({ ...day, ...rate(day.drop) }));
+}
+
+function showWeek(week) {
+  document.getElementById("week").innerHTML = week.map(w => {
+    const youbi = "日月火水木金土"[new Date(w.date + "T00:00").getDay()];
+    return `<li><i data-lucide="${LEVELS[w.level].icon}" class="${w.level}"></i>
+      <div>${w.date}（${youbi}）<span class="${w.level}">${LEVELS[w.level].text}</span>
+      <div class="muted">${w.min.toFixed(0)}〜${w.max.toFixed(0)} hPa・下がり幅 ${w.maxDrop.toFixed(1)}</div></div></li>`;
+  }).join("");
+}
+
 // 3時間で何hPa下がったかの最大値を、今から24時間先まで見る
 function calcScore(p, startIdx) {
   let maxDrop = 0;
   for (let i = startIdx; i < Math.min(startIdx + 24, p.length - 3); i++) {
     maxDrop = Math.max(maxDrop, p[i] - p[i + 3]);
   }
-  const score = Math.min(100, Math.round(maxDrop * 20));
-  const level = score >= 60 ? "high" : score >= 30 ? "mid" : "low";
-  return { maxDrop, score, level };
+  return rate(maxDrop);
 }
 
 async function load() {
   const url = "https://api.open-meteo.com/v1/forecast?latitude=35.44&longitude=139.64"
-    + "&hourly=pressure_msl&timezone=Asia%2FTokyo&past_days=1&forecast_days=2";
+    + "&hourly=pressure_msl&timezone=Asia%2FTokyo&past_days=1&forecast_days=8";
   const lv = document.getElementById("level");
   try {
     const d = await (await fetch(url)).json();
@@ -89,7 +125,9 @@ async function load() {
     lv.innerHTML = `<i data-lucide="${LEVELS[r.level].icon}"></i>リスク ${LEVELS[r.level].text}`;
     document.getElementById("detail").textContent =
       "3時間での最大の下がり幅は " + r.maxDrop.toFixed(1) + " hPa です。";
+    showWeek(calcWeek(d.hourly.time, p));
   } catch (e) {
+    document.getElementById("week").innerHTML = "<li>週間予報が取れませんでした。</li>";
     document.getElementById("score").textContent = "−";
     document.getElementById("detail").textContent = "気圧のデータが取れませんでした。";
   }
