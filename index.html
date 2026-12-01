@@ -267,6 +267,9 @@ function calcScore(p, startIdx) {
   return rate(maxDrop);
 }
 
+// 今日の気圧の動き（1日の中の3時間の最大の下がり幅とリスク）。Cmd に書くときに添える
+let todayRisk = null;
+
 // 現在地が取れないときに使う場所
 const YOKOHAMA = { lat: 35.44, lon: 139.64 };
 
@@ -319,6 +322,7 @@ async function load() {
     document.getElementById("detail").textContent =
       "3時間での最大の下がり幅は " + r.maxDrop.toFixed(1) + " hPa です。";
     const week = calcWeek(d.hourly.time, p);
+    todayRisk = week[0];
     showWeek(week, d.daily);
     showGraph(week, d.hourly.time, p);
   } catch (e) {
@@ -508,7 +512,7 @@ function addMemo(text, line) {
   if (head < 0) head = lines.push("", "## メモ") - 1;
   let end = lines.findIndex((l, i) => i > head && l.startsWith("## "));
   if (end < 0) end = lines.length;
-  const old = lines.findIndex((l, i) => i > head && i < end && /^- 頭痛：(あり|なし)$/.test(l));
+  const old = lines.findIndex((l, i) => i > head && i < end && /^- 頭痛：(あり|なし)(（[^）]*）)?$/.test(l));
   if (old >= 0) lines[old] = line;
   else {
     while (end - 1 > head && !lines[end - 1].trim()) end--;
@@ -527,7 +531,9 @@ async function sendToCmd(date, v) {
     const file = await readFile(s, path);
     const base = file || await readFile(s, "Templates/デイリー.md");
     const text = base ? decode(base.content) : "## メモ\n";
-    const next = addMemo(text, `- 頭痛：${v ? "あり" : "なし"}`);
+    // 例：- 頭痛：あり（気圧の下がり 2.1hPa・リスク 42）
+    const r = todayRisk?.date === date ? `（気圧の下がり ${todayRisk.maxDrop.toFixed(1)}hPa・リスク ${todayRisk.score}）` : "";
+    const next = addMemo(text, `- 頭痛：${v ? "あり" : "なし"}${r}`);
     if (!file || next !== text) {
       const res = await github(s, "/contents/" + encodeURI(path), { method: "PUT",
         body: JSON.stringify({ message: `頭痛の記録 ${date}`, content: encode(next), sha: file?.sha }) });
