@@ -70,7 +70,8 @@ li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:
 #level{display:inline-flex;align-items:center;gap:var(--s1);font-size:20px;font-weight:700}
 /* 3つ並びの数字の帯（間に細い線） */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);padding:var(--s2) 0}
-.stats > div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:0 var(--s1)}
+.stats > div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:0 4px;min-width:0}
+.stats small{white-space:nowrap}
 .stats > div + div{border-left:1px solid var(--line)}
 .stats b{font-size:16px}
 .stats small{font-size:13px;color:var(--muted)}
@@ -135,9 +136,7 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
 }
 [data-theme="cute"] body{font-family:"Zen Maru Gothic",system-ui,-apple-system,"Hiragino Sans",sans-serif;
   background:radial-gradient(90% 50% at 20% 0,#f6dcff 0,transparent 60%) fixed,radial-gradient(80% 40% at 100% 10%,#ffd9ea 0,transparent 55%) fixed,var(--bg)}
-[data-theme="cute"] .card{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 [data-theme="cute"] #graph .base{stroke:#9b8fb3}
-[data-theme="cute"] input{background:#fff}
 /* ===== かわいいテーマ：背景をいまの天気に合わせる（<html data-sky="sun|cloud|rain|snow|storm|fog" data-night>） ===== */
 [data-theme="cute"] body{transition:background .8s}
 [data-theme="cute"][data-sky="sun"] body{background:
@@ -188,6 +187,24 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
 [data-theme="cute"] .rec-no[aria-pressed="true"]{background:#bdeed6}
 @media (prefers-reduced-motion:no-preference){ [data-theme="cute"] .hero-icon .i8.xl{animation:fuwa 3.2s ease-in-out infinite} }
 @keyframes fuwa{50%{transform:translateY(-8px) rotate(-3deg)}}
+/* ===== すりガラス（グラスモーフィズム）：カード・タブ・札を半透明にして、うしろをぼかす ===== */
+.card,[role="tablist"],.pill,.stats{backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
+/* クール：暗いガラス。うしろに青と紫の光を置いて、透けて見えるように */
+:root:not([data-theme="cute"]) body{background:
+  radial-gradient(40% 30% at 15% 12%,rgba(59,140,246,.22) 0,transparent 70%) fixed,
+  radial-gradient(35% 28% at 90% 40%,rgba(167,139,250,.16) 0,transparent 70%) fixed,
+  radial-gradient(120% 60% at 50% 0,#22242a 0,var(--bg) 60%) fixed,var(--bg)}
+:root:not([data-theme="cute"]) .card{background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.1);box-shadow:0 16px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+:root:not([data-theme="cute"]) [role="tablist"],:root:not([data-theme="cute"]) .pill{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
+/* かわいい：白いガラス。ふちは白く光り、上に光の筋 */
+[data-theme="cute"] .card{background:linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.28));
+  border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 32px rgba(120,80,170,.16),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35)}
+[data-theme="cute"] [role="tablist"],[data-theme="cute"] .pill{background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.75);
+  box-shadow:0 6px 20px rgba(120,80,170,.12),inset 0 1px 0 rgba(255,255,255,.9)}
+[data-theme="cute"] button:not([role="tab"]):not([aria-pressed="true"]):not(.rec-yes):not(.rec-no){background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.8)}
+[data-theme="cute"] .day{background:rgba(255,255,255,.4);border-color:rgba(255,255,255,.7)}
+[data-theme="cute"] input{background:rgba(255,255,255,.7);border-color:rgba(255,255,255,.9)}
 /* ひとこと（どのテーマでも） */
 .cheer{display:inline-flex;align-items:center;margin-top:var(--s1);padding:4px var(--s2);border-radius:var(--r-pill);
   background:color-mix(in srgb,var(--accent-hi) 14%,transparent);color:var(--accent-hi);font-size:13px}
