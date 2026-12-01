@@ -34,6 +34,16 @@ button{flex:1;min-height:48px;display:flex;align-items:center;justify-content:ce
 button:active{background:var(--bg)}
 ul{list-style:none;margin:var(--s2) 0 0;padding:0}
 li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:1px solid var(--bg)}
+/* 週間予報：7日を横に並べる。入りきらないときは横に動かす */
+.cal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(96px,1fr);overflow-x:auto;margin-top:var(--s2);
+  border:1px solid var(--bg);border-radius:var(--r-btn)}
+.day{display:flex;flex-direction:column;align-items:center;gap:var(--s1);padding:var(--s2) var(--s1);
+  text-align:center;white-space:nowrap}
+.day + .day{border-left:1px solid var(--bg)}
+.day.today{background:var(--bg)}
+.day .risk{display:flex;flex-direction:column;align-items:center;font-weight:bold}
+.day .muted{margin:0}
+.cal-msg{padding:var(--s2)}
 </style>
 </head>
 <body>
@@ -50,8 +60,8 @@ li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:
 
   <section class="card">
     <h2><i data-lucide="calendar-days"></i>週間予報</h2>
-    <p class="muted">日ごとの気圧の幅と、3時間での最大の下がり幅です。</p>
-    <ul id="week"></ul>
+    <p class="muted">上から、天気、気温、降水確率、リスク、気圧の幅（hPa）、3時間の下がり幅です。</p>
+    <div id="week" class="cal"></div>
   </section>
 
   <section class="card">
@@ -93,12 +103,35 @@ function calcWeek(time, p) {
   return Object.values(days).slice(0, 7).map(day => ({ ...day, ...rate(day.drop) }));
 }
 
-function showWeek(week) {
-  document.getElementById("week").innerHTML = week.map(w => {
-    const youbi = "日月火水木金土"[new Date(w.date + "T00:00").getDay()];
-    return `<li><i data-lucide="${LEVELS[w.level].icon}" class="${w.level}"></i>
-      <div>${w.date}（${youbi}）<span class="${w.level}">${LEVELS[w.level].text}</span>
-      <div class="muted">${w.min.toFixed(0)}〜${w.max.toFixed(0)} hPa・下がり幅 ${w.maxDrop.toFixed(1)}</div></div></li>`;
+// 天気の番号を、アイコンと言葉にする
+function sky(code) {
+  if (code === 0) return ["sun", "快晴"];
+  if (code <= 2) return ["cloud-sun", "晴れ"];
+  if (code === 3) return ["cloud", "くもり"];
+  if (code <= 48) return ["cloud-fog", "きり"];
+  if (code <= 57) return ["cloud-drizzle", "霧雨"];
+  if (code <= 67) return ["cloud-rain", "雨"];
+  if (code <= 77) return ["cloud-snow", "雪"];
+  if (code <= 82) return ["cloud-rain", "雨"];
+  if (code <= 86) return ["cloud-snow", "雪"];
+  return ["cloud-lightning", "雷雨"];
+}
+
+function showWeek(week, daily) {
+  const round = v => v == null ? "−" : Math.round(v);
+  document.getElementById("week").innerHTML = week.map((w, n) => {
+    const date = new Date(w.date + "T00:00");
+    const i = daily.time.indexOf(w.date);
+    const [icon, word] = daily.weather_code[i] == null ? ["circle-help", "不明"] : sky(daily.weather_code[i]);
+    return `<div class="day${n === 0 ? " today" : ""}">
+      <div><b>${date.getMonth() + 1}/${date.getDate()}</b><br>${n === 0 ? "今日" : "日月火水木金土"[date.getDay()]}</div>
+      <i data-lucide="${icon}"></i><div>${word}</div>
+      <div>${round(daily.temperature_2m_max[i])}° / ${round(daily.temperature_2m_min[i])}°</div>
+      <div class="muted">${round(daily.precipitation_probability_max[i])}%</div>
+      <div class="risk ${w.level}"><i data-lucide="${LEVELS[w.level].icon}"></i>${LEVELS[w.level].text}</div>
+      <div class="muted">${w.min.toFixed(0)}〜${w.max.toFixed(0)}</div>
+      <div>下 ${w.maxDrop.toFixed(1)}</div>
+    </div>`;
   }).join("");
 }
 
@@ -113,7 +146,7 @@ function calcScore(p, startIdx) {
 
 async function load() {
   const url = "https://api.open-meteo.com/v1/forecast?latitude=35.44&longitude=139.64"
-    + "&hourly=pressure_msl&timezone=Asia%2FTokyo&past_days=1&forecast_days=8";
+    + "&hourly=pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&past_days=1&forecast_days=8";
   const lv = document.getElementById("level");
   try {
     const d = await (await fetch(url)).json();
@@ -125,9 +158,9 @@ async function load() {
     lv.innerHTML = `<i data-lucide="${LEVELS[r.level].icon}"></i>リスク ${LEVELS[r.level].text}`;
     document.getElementById("detail").textContent =
       "3時間での最大の下がり幅は " + r.maxDrop.toFixed(1) + " hPa です。";
-    showWeek(calcWeek(d.hourly.time, p));
+    showWeek(calcWeek(d.hourly.time, p), d.daily);
   } catch (e) {
-    document.getElementById("week").innerHTML = "<li>週間予報が取れませんでした。</li>";
+    document.getElementById("week").innerHTML = '<div class="cal-msg">週間予報が取れませんでした。</div>';
     document.getElementById("score").textContent = "−";
     document.getElementById("detail").textContent = "気圧のデータが取れませんでした。";
   }

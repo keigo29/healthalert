@@ -16,6 +16,11 @@
 | 頭痛なし | smile |
 | 記録 | notebook-pen |
 | 週間予報 | calendar-days |
+| 天気 | sun・cloud-sun・cloud・cloud-fog・cloud-drizzle・cloud-rain・cloud-snow・cloud-lightning（不明は circle-help） |
+
+## 週間予報の並び
+- カレンダーのように、7日を横に並べる。1日の幅は 96px 以上で、入りきらないときは横に動かす
+- 上から、日付と曜日、天気、気温、降水確率、リスク、気圧の幅、3時間の下がり幅
 
 ## 色（CSS 変数）
 - --bg 背景、--card カード、--text 文字、--muted 補足の文字
