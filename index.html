@@ -6,7 +6,15 @@
 <title>頭痛予測</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#141518">
+<meta name="theme-color" content="#1b1828">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap">
+<script>
+// テーマ（かわいい・クール）。はじめは かわいい。色がちらつかないように、画面を出す前に決める
+try { document.documentElement.dataset.theme = localStorage.getItem("theme") === "cool" ? "cool" : "cute"; }
+catch (e) { document.documentElement.dataset.theme = "cute"; }
+</script>
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <style>
 /* デザインルールは DESIGN.md を参照（ダークのカード・大きい数字・3つ並びの帯・選んだものは青） */
@@ -107,6 +115,34 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
   .cal{font-size:11px;line-height:1.4;gap:2px}
   .day{padding:var(--s1) 0}
 }
+
+/* ===== テーマ：かわいい（はじめはこちら）。クールは上の :root のまま ===== */
+:root[data-theme="cute"]{
+  --bg:#1b1828; --card:#231f34; --card-hi:#2e2944; --line:rgba(255,255,255,.08);
+  --text:#fbf8ff; --muted:#a39cb8;
+  --low:#7ee8c0; --mid:#ffd66b; --high:#ff8fa3;
+  --accent:#b18cff; --accent-hi:#ff9ccf;
+  --r-card:32px; --r-btn:20px;
+}
+[data-theme="cute"] body{font-family:"Zen Maru Gothic",system-ui,-apple-system,"Hiragino Sans",sans-serif;
+  background:radial-gradient(90% 50% at 20% 0,#3a2b55 0,transparent 60%) fixed,radial-gradient(80% 40% at 100% 10%,#4a2747 0,transparent 55%) fixed,var(--bg)}
+[data-theme="cute"] .card{box-shadow:0 16px 32px rgba(10,5,25,.45),inset 0 1px 0 rgba(255,255,255,.07)}
+[data-theme="cute"] [role="tablist"]{border-radius:var(--r-pill);padding:6px}
+[data-theme="cute"] [role="tab"]{border-radius:var(--r-pill)}
+[data-theme="cute"] [role="tab"][aria-selected="true"],[data-theme="cute"] .day.today,[data-theme="cute"] .theme-pick [aria-pressed="true"]{
+  background:linear-gradient(135deg,var(--accent-hi),var(--accent));box-shadow:0 8px 16px rgba(255,140,200,.35)}
+[data-theme="cute"] .hero-icon{background:radial-gradient(circle,rgba(255,156,207,.28) 0,transparent 70%)}
+[data-theme="cute"] .stats .i8.md{transform:rotate(-6deg)}
+[data-theme="cute"] .rec-yes{background:rgba(255,143,163,.14);border-color:rgba(255,143,163,.35)}
+[data-theme="cute"] .rec-no{background:rgba(126,232,192,.12);border-color:rgba(126,232,192,.35)}
+@media (prefers-reduced-motion:no-preference){ [data-theme="cute"] .hero-icon .i8.xl{animation:fuwa 3.2s ease-in-out infinite} }
+@keyframes fuwa{50%{transform:translateY(-8px) rotate(-3deg)}}
+/* ひとこと（どのテーマでも） */
+.cheer{display:inline-flex;align-items:center;margin-top:var(--s1);padding:4px var(--s2);border-radius:var(--r-pill);
+  background:color-mix(in srgb,var(--accent-hi) 14%,transparent);color:var(--accent-hi);font-size:13px}
+.cheer:empty{display:none}
+/* テーマを選ぶボタン */
+.theme-pick [aria-pressed="true"]{background:linear-gradient(180deg,var(--accent-hi),var(--accent));color:#fff;border-color:transparent}
 </style>
 </head>
 <body>
@@ -126,6 +162,7 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
     <div id="score">…</div>
     <div id="level"></div>
     <p id="detail" class="muted"></p>
+    <div id="cheer" class="cheer" role="status"></div>
   </section>
 
   <section class="card stats" aria-label="今日の数字">
@@ -151,8 +188,8 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
   <section class="card">
     <h2><img class="i8" src="icons/journal.png" alt="">今日の記録</h2>
     <div class="row">
-      <button onclick="rec(1)"><img class="i8" src="icons/frowning-face.png" alt="">頭痛あり</button>
-      <button onclick="rec(0)"><img class="i8" src="icons/slightly-smiling-face.png" alt="">頭痛なし</button>
+      <button class="rec-yes" onclick="rec(1)"><img class="i8" src="icons/frowning-face.png" alt="">頭痛あり</button>
+      <button class="rec-no" onclick="rec(0)"><img class="i8" src="icons/slightly-smiling-face.png" alt="">頭痛なし</button>
     </div>
     <p id="sync" class="muted" role="status"></p>
     <ul id="log"></ul>
@@ -185,6 +222,15 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
   <div id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
 
   <section class="card">
+    <h2><img class="i8" src="icons/paint-palette.png" alt="">見た目</h2>
+    <p class="muted">この端末だけに保存します。</p>
+    <div class="row theme-pick" role="group" aria-label="テーマ">
+      <button type="button" data-theme-btn="cute" onclick="setTheme('cute')"><i data-lucide="heart"></i>かわいい</button>
+      <button type="button" data-theme-btn="cool" onclick="setTheme('cool')"><i data-lucide="moon"></i>クール</button>
+    </div>
+  </section>
+
+  <section class="card">
     <h2><img class="i8" src="icons/link.png" alt="">Cmd 連携（使う人だけ）</h2>
     <p class="muted">連携すると、記録を GitHub の Cmd の今日のノートにも書きます。鍵はこの端末のブラウザにだけ保存します。鍵は、そのリポジトリの Contents の読み書きだけを許可して作ってください。</p>
     <form onsubmit="connect(event)">
@@ -202,9 +248,9 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
 </main>
 <script>
 const LEVELS = {
-  low:  { text: "低め",     icon: "circle-check",   pic: "ok" },
-  mid:  { text: "やや高め", icon: "triangle-alert", pic: "error" },
-  high: { text: "高め",     icon: "octagon-alert",  pic: "high-priority" },
+  low:  { text: "低め",     icon: "circle-check",   pic: "ok",            cheer: "おだやかな一日になりそう" },
+  mid:  { text: "やや高め", icon: "triangle-alert", pic: "error",         cheer: "こまめに休んでね" },
+  high: { text: "高め",     icon: "octagon-alert",  pic: "high-priority", cheer: "むりしないで、ゆっくりね" },
 };
 // Icons8 の 3D Fluency のアイコン（icons/ に入れてある。文字を必ず添えるので alt は空）
 const pic = (name, cls = "") => `<img class="i8${cls ? " " + cls : ""}" src="icons/${name}.png" alt="">`;
@@ -362,6 +408,7 @@ async function load() {
     document.getElementById("score").innerHTML = `${r.score}<small> / 100</small>`;
     lv.className = r.level;
     lv.innerHTML = `${pic(LEVELS[r.level].pic)}リスク ${LEVELS[r.level].text}`;
+    document.getElementById("cheer").textContent = LEVELS[r.level].cheer;
     const hero = document.getElementById("hero-icon");
     hero.className = "hero-icon " + r.level;
     hero.innerHTML = pic(LEVELS[r.level].pic, "xl");
@@ -623,6 +670,15 @@ async function connect(event) {
     status.textContent = "連携できませんでした。リポジトリ名と鍵を確認してください。";
   }
 }
+
+// テーマを変える（かわいい・クール）
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("theme", t); } catch (e) {}
+  document.querySelectorAll("[data-theme-btn]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeBtn === t));
+  document.querySelector('meta[name="theme-color"]').content = t === "cool" ? "#141518" : "#1b1828";
+}
+setTheme(document.documentElement.dataset.theme);
 
 function disconnect() {
   localStorage.removeItem("cmd");
