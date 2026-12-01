@@ -44,6 +44,7 @@ button{flex:1;min-height:48px;display:flex;align-items:center;justify-content:ce
   border:1px solid var(--line);background:var(--card-hi);color:var(--text);border-radius:var(--r-btn);font:inherit;cursor:pointer;touch-action:manipulation}
 button:active{transform:scale(.98)}
 button:disabled{color:var(--muted);border-style:dashed}
+.rec-yes[aria-pressed="true"],.rec-no[aria-pressed="true"]{border-color:var(--accent-hi);box-shadow:0 0 0 1px var(--accent-hi) inset}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent-hi);outline-offset:2px}
 ul{list-style:none;margin:var(--s2) 0 0;padding:0}
 li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:1px solid var(--line)}
@@ -135,12 +136,51 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
 [data-theme="cute"] .stats .i8.md{transform:rotate(-6deg)}
 [data-theme="cute"] .rec-yes{background:rgba(255,143,163,.14);border-color:rgba(255,143,163,.35)}
 [data-theme="cute"] .rec-no{background:rgba(126,232,192,.12);border-color:rgba(126,232,192,.35)}
+[data-theme="cute"] .rec-yes[aria-pressed="true"]{background:rgba(255,143,163,.4)}
+[data-theme="cute"] .rec-no[aria-pressed="true"]{background:rgba(126,232,192,.35)}
 @media (prefers-reduced-motion:no-preference){ [data-theme="cute"] .hero-icon .i8.xl{animation:fuwa 3.2s ease-in-out infinite} }
 @keyframes fuwa{50%{transform:translateY(-8px) rotate(-3deg)}}
 /* ひとこと（どのテーマでも） */
 .cheer{display:inline-flex;align-items:center;margin-top:var(--s1);padding:4px var(--s2);border-radius:var(--r-pill);
   background:color-mix(in srgb,var(--accent-hi) 14%,transparent);color:var(--accent-hi);font-size:13px}
 .cheer:empty{display:none}
+/* 記録のくわしい入力 */
+.sub{margin:var(--s2) 0 0;font-size:13px;color:var(--muted)}
+.pick [aria-pressed="true"]{background:linear-gradient(180deg,var(--accent-hi),var(--accent));color:#fff;border-color:transparent}
+/* 月のカレンダー */
+.month-nav{display:flex;align-items:center;gap:var(--s1);margin-top:var(--s2)}
+.month-nav b{flex:1;text-align:center}
+.month-nav button{flex:0 0 48px}
+.mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:var(--s1)}
+.mcal .wd{text-align:center;font-size:13px;color:var(--muted)}
+.mcal button{min-height:48px;flex-direction:column;gap:2px;padding:4px 0;font-size:13px}
+.mcal button:disabled{border-style:solid;opacity:.35}
+.mcal .out{visibility:hidden}
+.mcal .today{border-color:var(--accent-hi)}
+.mcal .sel{outline:2px solid var(--accent-hi);outline-offset:1px}
+.mk{display:inline-block;width:10px;height:10px;border-radius:50%;background:transparent}
+.mk.lv1{background:var(--mid)} .mk.lv2{background:#fb923c} .mk.lv3{background:var(--high);box-shadow:0 0 6px var(--high)}
+.mk.no{background:var(--low);width:6px;height:6px}
+/* 病院に見せる表 */
+.table-wrap{overflow-x:auto;margin-top:var(--s1)}
+.report-sheet table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+.report-sheet th,.report-sheet td{border:1px solid var(--line);padding:4px var(--s1);text-align:center}
+.report-sheet tr.yes td{background:color-mix(in srgb,var(--high) 12%,transparent)}
+.report-sheet h3{margin:var(--s2) 0 0;font-size:16px}
+.report-sheet .note{font-size:13px;color:var(--muted)}
+@media print{
+  body.printing{background:#fff!important;color:#000}
+  body.printing main > *:not(#analysis), body.printing #analysis > section:not(:has(#report)), body.printing #analysis > section > :not(#report){display:none!important}
+  body.printing #analysis{display:block!important}
+  body.printing #analysis > section{background:none;border:0;box-shadow:none;padding:0;margin:0}
+  body.printing .report-sheet th,body.printing .report-sheet td{border-color:#999;color:#000}
+  body.printing .report-sheet tr.yes td{background:#fde2e4}
+  body.printing .report-sheet .note{color:#444}
+  body.printing .table-wrap{overflow:visible}
+  body.printing .report-sheet table{font-size:11px;white-space:normal}
+  body.printing main{max-width:none;padding:0}
+  @page{size:A4;margin:12mm}
+}
 /* テーマを選ぶボタン */
 .theme-pick [aria-pressed="true"]{background:linear-gradient(180deg,var(--accent-hi),var(--accent));color:#fff;border-color:transparent}
 </style>
@@ -185,14 +225,44 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
     <div id="week" class="cal"></div>
   </section>
 
-  <section class="card">
-    <h2><img class="i8" src="icons/journal.png" alt="">今日の記録</h2>
+  <section class="card" id="rec-card">
+    <h2><img class="i8" src="icons/journal.png" alt="">記録</h2>
+    <label>日付（前の日もさかのぼって記録できます）<input type="date" id="rec-date" onchange="showRecord()"></label>
     <div class="row">
       <button class="rec-yes" onclick="rec(1)"><img class="i8" src="icons/frowning-face.png" alt="">頭痛あり</button>
       <button class="rec-no" onclick="rec(0)"><img class="i8" src="icons/slightly-smiling-face.png" alt="">頭痛なし</button>
     </div>
+    <div id="rec-detail" hidden>
+      <p class="sub">痛みの強さ</p>
+      <div class="row pick" data-k="lv" role="group" aria-label="痛みの強さ">
+        <button type="button" data-v="1">軽い</button><button type="button" data-v="2">ふつう</button><button type="button" data-v="3">強い</button>
+      </div>
+      <label>始まった時刻（わかれば）<input type="time" id="rec-at" onchange="setDetail('at', this.value || null)"></label>
+      <p class="sub">薬</p>
+      <div class="row pick" data-k="med" role="group" aria-label="薬">
+        <button type="button" data-v="0">飲んでいない</button><button type="button" data-v="1">飲んだ</button>
+      </div>
+      <div class="row pick" data-k="ok" id="rec-ok" role="group" aria-label="薬の効き目" hidden>
+        <button type="button" data-v="1">効いた</button><button type="button" data-v="0">効かなかった</button>
+      </div>
+    </div>
+    <p id="rec-state" class="muted"></p>
     <p id="sync" class="muted" role="status"></p>
-    <ul id="log"></ul>
+  </section>
+
+  <section class="card">
+    <h2><img class="i8" src="icons/calendar.png" alt="">月のカレンダー</h2>
+    <div class="month-nav">
+      <button type="button" aria-label="前の月" onclick="moveMonth(-1)"><i data-lucide="chevron-left"></i></button>
+      <b id="m-title"></b>
+      <button type="button" aria-label="次の月" onclick="moveMonth(1)"><i data-lucide="chevron-right"></i></button>
+    </div>
+    <div id="mcal" class="mcal"></div>
+    <div class="legend">
+      <span><i class="mk lv1"></i>軽い</span><span><i class="mk lv2"></i>ふつう</span><span><i class="mk lv3"></i>強い</span><span><i class="mk no"></i>頭痛なし</span>
+    </div>
+    <p id="m-sum" class="muted"></p>
+    <p class="muted small">日にちを押すと、その日の記録を上で書きかえられます。</p>
   </section>
   </div>
 
@@ -209,6 +279,15 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
     <div id="a-factors"></div>
   </section>
   <section class="card">
+    <h2><img class="i8" src="icons/pill.png" alt="">強さと薬</h2>
+    <div id="a-med"></div>
+  </section>
+  <section class="card">
+    <h2><img class="i8" src="icons/brain.png" alt="">あなた専用の点数</h2>
+    <p class="muted">記録が30日分（頭痛あり5日以上）たまると、どれくらい気圧が下がると頭痛が出やすいかを記録から見つけて、予報の点数をあなたに合わせます。</p>
+    <div id="a-personal"></div>
+  </section>
+  <section class="card">
     <h2><img class="i8" src="icons/dashboard.png" alt="">リスクと実際の頭痛</h2>
     <p class="muted">その日の実際の気圧の動きを、予報と同じ基準でリスクにして、頭痛があった割合を出します。</p>
     <div id="a-levels"></div>
@@ -216,6 +295,16 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
   <section class="card">
     <h2><img class="i8" src="icons/frowning-face.png" alt="">頭痛があった日の天気</h2>
     <ul id="a-days"></ul>
+  </section>
+  <section class="card">
+    <h2><img class="i8" src="icons/stethoscope.png" alt="">病院に見せる表</h2>
+    <p class="muted">ひと月分の頭痛の日・強さ・薬・天気を1枚にまとめます。診察のときに見せたり、印刷したりできます。</p>
+    <label>月<input type="month" id="r-month"></label>
+    <div class="row">
+      <button type="button" onclick="makeReport()"><i data-lucide="table"></i>表を作る</button>
+      <button type="button" onclick="printReport()"><i data-lucide="printer"></i>印刷する</button>
+    </div>
+    <div id="report"></div>
   </section>
   </div>
 
@@ -228,6 +317,33 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
       <button type="button" data-theme-btn="cute" onclick="setTheme('cute')"><i data-lucide="heart"></i>かわいい</button>
       <button type="button" data-theme-btn="cool" onclick="setTheme('cool')"><i data-lucide="moon"></i>クール</button>
     </div>
+  </section>
+
+  <section class="card">
+    <h2><img class="i8" src="icons/bell.png" alt="">通知</h2>
+    <p class="muted">明日の頭痛リスクが高いとき、決めた時刻に知らせます。</p>
+    <div class="row pick" id="n-on" role="group" aria-label="通知">
+      <button type="button" data-v="1" onclick="setNotify({ on: true })"><i data-lucide="bell"></i>知らせる</button>
+      <button type="button" data-v="0" onclick="setNotify({ on: false })"><i data-lucide="bell-off"></i>知らせない</button>
+    </div>
+    <label>知らせる時刻<input type="time" id="n-time" value="21:00" onchange="setNotify({ time: this.value || '21:00' })"></label>
+    <p class="sub">どのリスクから知らせるか</p>
+    <div class="row pick" id="n-min" role="group" aria-label="どのリスクから知らせるか">
+      <button type="button" data-v="mid" onclick="setNotify({ min: 'mid' })">やや高めから</button>
+      <button type="button" data-v="high" onclick="setNotify({ min: 'high' })">高めだけ</button>
+    </div>
+    <p id="n-state" class="muted" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2><img class="i8" src="icons/save.png" alt="">記録のバックアップ</h2>
+    <p class="muted">記録はこの端末のブラウザにだけあります。機種を変えるときは、書き出したファイルを新しい端末で読み込んでください。GitHub の鍵はファイルに入れません。</p>
+    <div class="row">
+      <button type="button" onclick="exportBackup()"><i data-lucide="file-down"></i>書き出す</button>
+      <button type="button" onclick="document.getElementById('b-file').click()"><i data-lucide="file-up"></i>読み込む</button>
+    </div>
+    <input type="file" id="b-file" accept="application/json,.json" hidden onchange="importBackup(this.files[0]); this.value = ''">
+    <p id="b-state" class="muted" role="status"></p>
   </section>
 
   <section class="card">
@@ -256,8 +372,10 @@ const LEVELS = {
 const pic = (name, cls = "") => `<img class="i8${cls ? " " + cls : ""}" src="icons/${name}.png" alt="">`;
 
 // 下がり幅から点数とリスクを決める
+// あなた専用の境目（t）があれば、t で やや高め（30点）、2t で 高め（60点）になるように合わせる
 function rate(maxDrop) {
-  const score = Math.min(100, Math.round(maxDrop * 20));
+  const p = personal();
+  const score = Math.min(100, Math.round(p ? maxDrop * 30 / p.t : maxDrop * 20));
   const level = score >= 60 ? "high" : score >= 30 ? "mid" : "low";
   return { maxDrop, score, level };
 }
@@ -402,27 +520,8 @@ async function load() {
   const lv = document.getElementById("level");
   try {
     const d = await (await fetch(url)).json();
-    const p = d.hourly.pressure_msl;
-    const now = d.hourly.time.findIndex(t => new Date(t) >= new Date());
-    const r = calcScore(p, Math.max(0, now));
-    document.getElementById("score").innerHTML = `${r.score}<small> / 100</small>`;
-    lv.className = r.level;
-    lv.innerHTML = `${pic(LEVELS[r.level].pic)}リスク ${LEVELS[r.level].text}`;
-    document.getElementById("cheer").textContent = LEVELS[r.level].cheer;
-    const hero = document.getElementById("hero-icon");
-    hero.className = "hero-icon " + r.level;
-    hero.innerHTML = pic(LEVELS[r.level].pic, "xl");
-    document.getElementById("detail").textContent = "これから24時間の、3時間での最大の下がり幅で決めています。";
-    document.getElementById("st-drop").textContent = r.maxDrop.toFixed(1) + " hPa";
-    document.getElementById("st-p").textContent = p[Math.max(0, now)] == null ? "−" : Math.round(p[Math.max(0, now)]) + " hPa";
-    const ti = d.daily.time.indexOf(localDate()), rain = d.daily.precipitation_probability_max[ti];
-    document.getElementById("st-rain").textContent = rain == null ? "−" : rain + " %";
-    pill.className = "pill done";
-    pill.lastChild.textContent = `${here.error ? "横浜" : "現在地"}・${time.slice(0, -3)} 更新`;
-    const week = calcWeek(d.hourly.time, p);
-    todayRisk = week[0];
-    showWeek(week, d.daily);
-    showGraph(week, d.hourly.time, p);
+    forecast = { d, here, time };
+    showForecast();
   } catch (e) {
     document.getElementById("week").innerHTML = '<div class="cal-msg">週間予報が取れませんでした。</div>';
     document.getElementById("score").textContent = "−";
@@ -433,6 +532,41 @@ async function load() {
   }
   button.disabled = false;
   label.textContent = "現在地で取り直す";
+  lucide.createIcons();
+  checkNotify();
+}
+
+// 取った予報を画面に出す（あなた専用の点数に切りかえたときも、取り直さずに出し直す）
+let forecast = null;
+function showForecast() {
+  const { d, here, time } = forecast;
+  const lv = document.getElementById("level"), pill = document.getElementById("updated");
+  {
+    const p = d.hourly.pressure_msl;
+    const now = d.hourly.time.findIndex(t => new Date(t) >= new Date());
+    const r = calcScore(p, Math.max(0, now));
+    document.getElementById("score").innerHTML = `${r.score}<small> / 100</small>`;
+    lv.className = r.level;
+    lv.innerHTML = `${pic(LEVELS[r.level].pic)}リスク ${LEVELS[r.level].text}`;
+    document.getElementById("cheer").textContent = LEVELS[r.level].cheer;
+    const hero = document.getElementById("hero-icon");
+    hero.className = "hero-icon " + r.level;
+    hero.innerHTML = pic(LEVELS[r.level].pic, "xl");
+    const ps = personal();
+    document.getElementById("detail").textContent = ps
+      ? `これから24時間の、3時間での最大の下がり幅で決めています（あなた専用：${ps.t.toFixed(2)}hPa で やや高め）。`
+      : "これから24時間の、3時間での最大の下がり幅で決めています。";
+    document.getElementById("st-drop").textContent = r.maxDrop.toFixed(1) + " hPa";
+    document.getElementById("st-p").textContent = p[Math.max(0, now)] == null ? "−" : Math.round(p[Math.max(0, now)]) + " hPa";
+    const ti = d.daily.time.indexOf(localDate()), rain = d.daily.precipitation_probability_max[ti];
+    document.getElementById("st-rain").textContent = rain == null ? "−" : rain + " %";
+    pill.className = "pill done";
+    pill.lastChild.textContent = `${here.error ? "横浜" : "現在地"}・${time.slice(0, -3)} 更新`;
+    const week = calcWeek(d.hourly.time, p);
+    todayRisk = week[0];
+    showWeek(week, d.daily);
+    showGraph(week, d.hourly.time, p);
+  }
   lucide.createIcons();
 }
 
@@ -462,7 +596,14 @@ const FACTORS = [
   { name: "雨が1mm以上ふった", test: f => f.rain >= 1 },
   { name: "土曜・日曜", test: f => [0, 6].includes(new Date(f.date + "T00:00").getDay()) },
 ];
-const HOURLY = "pressure_msl,temperature_2m,relative_humidity_2m,precipitation";
+// DataStore（Cmd のノート）の数字。その日のデータがなければ null（数えない）
+const DS_FACTORS = [
+  { name: "睡眠が6時間未満（DataStore）", test: f => f.ds?.sleep == null ? null : f.ds.sleep < 360 },
+  { name: "深い睡眠が10%未満（DataStore）", test: f => f.ds?.deep == null || !f.ds.asleep ? null : f.ds.deep / f.ds.asleep < 0.1 },
+  { name: "歩数が5000歩未満（DataStore）", test: f => f.ds?.steps == null ? null : f.ds.steps < 5000 },
+  { name: "気分が3より低い（DataStore。頭痛のせいのこともあります）", test: f => f.ds?.mood == null ? null : f.ds.mood < 3 },
+];
+const HOURLY = "pressure_msl,temperature_2m,relative_humidity_2m,precipitation,weather_code";
 let analysisCache = { key: null, days: null };
 
 // 1時間ごとの天気を取る。92日より前は過去の記録（archive）、それより後は予報の API の過去の分
@@ -474,7 +615,7 @@ async function fetchHistory(place, from) {
   const parts = await Promise.all(urls.map(async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return (await r.json()).hourly; }));
   // つなげる（同じ時刻は新しい方）
   const byTime = new Map();
-  for (const h of parts) h.time.forEach((t, i) => byTime.set(t, [h.pressure_msl[i], h.temperature_2m[i], h.relative_humidity_2m[i], h.precipitation[i]]));
+  for (const h of parts) h.time.forEach((t, i) => byTime.set(t, [h.pressure_msl[i], h.temperature_2m[i], h.relative_humidity_2m[i], h.precipitation[i], h.weather_code?.[i] ?? null]));
   const time = [...byTime.keys()].sort();
   return { time, rows: time.map(t => byTime.get(t)) };
 }
@@ -483,8 +624,9 @@ async function fetchHistory(place, from) {
 function dailyFactors({ time, rows }) {
   const days = {};
   time.forEach((t, i) => {
-    const [p, temp, hum, rain] = rows[i], date = t.slice(0, 10);
-    const d = days[date] ||= { date, ps: [], ts: [], hs: [], rain: 0, drop: 0 };
+    const [p, temp, hum, rain, code] = rows[i], date = t.slice(0, 10);
+    const d = days[date] ||= { date, ps: [], ts: [], hs: [], rain: 0, drop: 0, code: null };
+    if (code != null) d.code = Math.max(d.code ?? 0, code);   // その日でいちばん荒れた天気
     if (p != null) d.ps.push(p);
     if (temp != null) d.ts.push(temp);
     if (hum != null) d.hs.push(hum);
@@ -497,7 +639,7 @@ function dailyFactors({ time, rows }) {
   for (const d of Object.values(days)) {
     if (d.ps.length < 12 || d.ts.length < 12) continue;   // データが足りない日は使わない
     out[d.date] = { date: d.date, drop: d.drop, pAvg: avg(d.ps), pMin: Math.min(...d.ps), pMax: Math.max(...d.ps),
-      tMax: Math.max(...d.ts), tRange: Math.max(...d.ts) - Math.min(...d.ts), hum: d.hs.length ? avg(d.hs) : 0, rain: d.rain };
+      tMax: Math.max(...d.ts), tMin: Math.min(...d.ts), tRange: Math.max(...d.ts) - Math.min(...d.ts), hum: d.hs.length ? avg(d.hs) : 0, rain: d.rain, code: d.code };
   }
   for (const d of Object.values(out)) {
     const prev = out[addDay(d.date, -1)];
@@ -510,47 +652,212 @@ function dailyFactors({ time, rows }) {
 const pct = (a, n) => n ? Math.round(a / n * 100) : 0;
 const bar = (a, n, other) => `<div class="bar${other ? " other" : ""}"><i style="width:${pct(a, n)}%"></i></div>`;
 
+// 強さと薬のまとめ
+function medSummary(recs) {
+  const heads = recs.filter(r => r.head);
+  if (!heads.length) return '<p class="muted">頭痛の記録がまだありません。</p>';
+  const cnt = l => heads.filter(r => r.lv === l).length, none = heads.filter(r => !r.lv).length;
+  const med = heads.filter(r => r.med === 1), ok = med.filter(r => r.ok === 1).length, ng = med.filter(r => r.ok === 0).length;
+  let html = `<p>強さ：軽い ${cnt(1)}日・ふつう ${cnt(2)}日・強い ${cnt(3)}日${none ? `（強さの記録なし ${none}日）` : ""}</p>`;
+  html += med.length ? `<p>薬を飲んだ ${med.length}日のうち、効いた ${ok}日・効かなかった ${ng}日${ok + ng ? `（効いた割合 ${pct(ok, ok + ng)}%）` : ""}</p>` : '<p class="muted">薬を飲んだ記録はまだありません。</p>';
+  // 強い頭痛の日と、ほかの頭痛の日の天気
+  const strong = heads.filter(r => r.lv === 3), other = heads.filter(r => r.lv && r.lv < 3);
+  const avg = (l, k) => l.reduce((a, r) => a + (r[k] || 0), 0) / l.length;
+  if (strong.length >= 2 && other.length >= 2)
+    html += `<p class="muted">強い頭痛の日の3時間の下がり幅は平均 ${avg(strong, "drop").toFixed(1)}hPa、ほかの頭痛の日は ${avg(other, "drop").toFixed(1)}hPa でした。</p>`;
+  // 気圧が大きく下がった日に、薬が効きにくいか
+  const rated = med.filter(r => r.ok != null), hi = rated.filter(r => r.drop >= 1.5), lo = rated.filter(r => r.drop < 1.5);
+  if (hi.length >= 2 && lo.length >= 2)
+    html += `<p class="muted">薬が効いた割合：気圧が1.5hPa以上下がった日 ${pct(hi.filter(r => r.ok === 1).length, hi.length)}%（${hi.length}日）・ほかの日 ${pct(lo.filter(r => r.ok === 1).length, lo.length)}%（${lo.length}日）</p>`;
+  return html;
+}
+
+// ===== あなた専用の点数 =====
+// 記録から「この下がり幅を超えると頭痛が出やすい」境目を探す。AI は使わず、境目ごとに頭痛の割合の差をくらべるだけ
+function findPersonal(recs) {
+  const heads = recs.filter(r => r.head).length;
+  if (recs.length < 30 || heads < 5) return null;
+  let best = null;
+  for (let t = 0.5; t <= 3.001; t += 0.25) {
+    const yes = recs.filter(r => r.drop >= t), no = recs.filter(r => r.drop < t);
+    if (yes.length < 3 || no.length < 3) continue;
+    const diff = pct(yes.filter(r => r.head).length, yes.length) - pct(no.filter(r => r.head).length, no.length);
+    if (!best || diff > best.diff) best = { t: Math.round(t * 100) / 100, diff, n: recs.length };
+  }
+  return best && best.diff >= 15 ? best : null;
+}
+function savePersonal(p) {
+  try {
+    if (p) localStorage.setItem("personal", JSON.stringify({ ...p, at: localDate() }));
+    else localStorage.removeItem("personal");
+  } catch (e) {}
+  if (forecast) showForecast();
+}
+const personal = () => {
+  try { return localStorage.getItem("usePersonal") === "0" ? null : JSON.parse(localStorage.getItem("personal") || "null"); } catch (e) { return null; }
+};
+function personalText(p, recs) {
+  const heads = recs.filter(r => r.head).length;
+  if (!p) return recs.length < 30 || heads < 5
+    ? `<p class="muted">いまは 記録 ${recs.length}日・頭痛あり ${heads}日 です。たまるまで、みんな同じ基準（1.5hPa で やや高め、3hPa で 高め）で出します。</p>`
+    : '<p class="muted">記録からは、はっきりした境目が見つかりませんでした。みんな同じ基準で出します。</p>';
+  const on = localStorage.getItem("usePersonal") !== "0";
+  return `<p><b>あなたは、3時間で ${p.t.toFixed(2)}hPa 以上下がると頭痛が出やすいようです。</b></p>
+    <p class="muted">その日は頭痛の割合が ${p.diff} ポイント高くなっていました（記録 ${p.n}日から）。予報の点数は、${p.t.toFixed(2)}hPa で「やや高め」、${(p.t * 2).toFixed(2)}hPa で「高め」になるように合わせます。</p>
+    <div class="row pick"><button type="button" aria-pressed="${on}" onclick="usePersonal(true)">あなた専用を使う</button><button type="button" aria-pressed="${!on}" onclick="usePersonal(false)">みんな同じ基準</button></div>`;
+}
+function usePersonal(on) {
+  localStorage.setItem("usePersonal", on ? "1" : "0");
+  document.querySelectorAll("#a-personal .pick button").forEach((b, i) => b.setAttribute("aria-pressed", i === 0 ? on : !on));
+  if (forecast) showForecast();
+}
+// 開いたときに、7日より古ければ専用の境目を作り直す（分析タブを開かなくても）
+async function refreshPersonal() {
+  const log = getLog(), dates = Object.keys(log).sort();
+  let old = null; try { old = JSON.parse(localStorage.getItem("personal") || "null"); } catch (e) {}
+  if (dates.length < 30 || (old && old.at > addDay(localDate(), -7))) return;
+  try {
+    const W = await weatherFor(dates, analysisPlace() || YOKOHAMA);
+    const recs = dates.filter(k => W[k]).map(k => ({ ...W[k], head: !!log[k].h }));
+    savePersonal(findPersonal(recs));
+  } catch (e) {}
+}
+
+// ===== DataStore（Cmd のノート）の睡眠・歩数・気分 =====
+// Data/health/health.csv（睡眠・歩数）と、その日のフォルダのノートの「- 気分 4/5」を読む。読んだノートは sha ごとに覚えて、変わっていなければ読み直さない
+const csvRows = text => {
+  const [head, ...lines] = text.trim().split(/\r?\n/);
+  const cols = head.split(",").map(c => c.trim());
+  return lines.map(l => Object.fromEntries(l.split(",").map((v, i) => [cols[i], v.trim()])));
+};
+const num = v => v === "" || v == null || isNaN(+v) ? null : +v;
+let dsCache = null;
+async function loadDataStore(dates) {
+  const s = setting(), key = JSON.stringify([s.repo, dates]);
+  if (dsCache?.key === key) return dsCache.v;
+  const out = {};
+  const put = (d, k, v) => { if (v == null) return; (out[d] ||= {})[k] = v; };
+  const csv = await readFile(s, "Data/health/health.csv");
+  if (csv) for (const r of csvRows(decode(csv.content))) {
+    if (!dates.includes(r.date)) continue;
+    put(r.date, "sleep", num(r.sleep_min));
+    put(r.date, "steps", num(r.steps));
+    const deep = num(r.sleep_deep_min), asleep = (deep || 0) + (num(r.sleep_core_min) || 0) + (num(r.sleep_rem_min) || 0);
+    if (deep != null && asleep) { put(r.date, "deep", deep); put(r.date, "asleep", asleep); }
+  }
+  // 気分：最近の60日分だけ（その日のフォルダの .md を読む）
+  let memo = {}; try { memo = JSON.parse(localStorage.getItem("dsMood") || "{}"); } catch (e) {}
+  const recent = dates.slice(-60), files = [];
+  await Promise.all(recent.map(async d => {
+    const res = await github(s, "/contents/" + d.replaceAll("-", "/"));
+    if (!res.ok) return;
+    for (const f of await res.json()) if (f.type === "file" && f.name.endsWith(".md")) files.push({ d, path: f.path, sha: f.sha });
+  }));
+  for (let i = 0; i < files.length; i += 6) await Promise.all(files.slice(i, i + 6).map(async f => {
+    if (!(f.sha in memo)) {
+      const file = await readFile(s, f.path);
+      const moods = file ? [...decode(file.content).matchAll(/^[ \t]*[-*][ \t]+気分[ \t　]*[:：]?[ \t　]*([1-5])/gm)].map(m => +m[1]) : [];
+      memo[f.sha] = moods;
+    }
+    if (memo[f.sha].length) { const o = out[f.d] ||= {}; (o.moods ||= []).push(...memo[f.sha]); }
+  }));
+  for (const o of Object.values(out)) if (o.moods) o.mood = o.moods.reduce((a, b) => a + b, 0) / o.moods.length;
+  try { localStorage.setItem("dsMood", JSON.stringify(memo)); } catch (e) {}
+  dsCache = { key, v: out };
+  return out;
+}
+
+// ===== 病院に見せる表 =====
+async function makeReport() {
+  const month = document.getElementById("r-month").value || localDate().slice(0, 7);
+  const box = document.getElementById("report");
+  const log = getLog(), dates = Object.keys(log).filter(k => k.startsWith(month)).sort();
+  if (!dates.length) { box.innerHTML = '<p class="muted">この月の記録はありません。</p>'; return null; }
+  box.innerHTML = '<p class="muted">天気のデータを取っています。</p>';
+  let W = {};
+  try { W = await weatherFor(Object.keys(log).sort(), analysisPlace() || YOKOHAMA); } catch (e) {}
+  const [y, m] = month.split("-").map(Number), heads = dates.filter(k => log[k].h);
+  const med = heads.filter(k => log[k].med === 1), ok = med.filter(k => log[k].ok === 1).length;
+  const row = k => {
+    const e = log[k], w = W[k], d = new Date(k + "T00:00");
+    const sk = w?.code != null ? sky(w.code)[1] : "−";
+    return `<tr class="${e.h ? "yes" : ""}"><td>${d.getMonth() + 1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}）</td><td>${e.h ? "あり" : "なし"}</td>
+      <td>${e.h && e.lv ? STRENGTH[e.lv] : ""}</td><td>${e.h && e.at ? e.at : ""}</td>
+      <td>${e.h && e.med === 1 ? "飲んだ" : e.h && e.med === 0 ? "なし" : ""}</td><td>${e.ok === 1 ? "効いた" : e.ok === 0 ? "効かず" : ""}</td>
+      <td>${sk}</td><td>${w ? w.drop.toFixed(1) : "−"}</td><td>${w ? `${Math.round(w.tMax)}/${Math.round(w.tMin)}` : "−"}</td><td>${w ? w.rain.toFixed(1) : "−"}</td></tr>`;
+  };
+  box.innerHTML = `<div class="report-sheet">
+    <h3>頭痛の記録　${y}年${m}月</h3>
+    <p>記録 ${dates.length}日・頭痛あり ${heads.length}日（軽い ${heads.filter(k => log[k].lv === 1).length}・ふつう ${heads.filter(k => log[k].lv === 2).length}・強い ${heads.filter(k => log[k].lv === 3).length}）・薬 ${med.length}日${med.length ? `（効いた ${ok}日）` : ""}</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>日付</th><th>頭痛</th><th>強さ</th><th>始まり</th><th>薬</th><th>効き目</th><th>天気</th><th>3時間の気圧の下がり（hPa）</th><th>気温 最高/最低（℃）</th><th>雨（mm）</th></tr></thead>
+      <tbody>${dates.map(row).join("")}</tbody>
+    </table></div>
+    <p class="note">頭痛予測アプリ（https://keigo29.github.io/healthalert/）の記録から作りました。天気は Open-Meteo の過去のデータです。</p>
+  </div>`;
+  return box;
+}
+async function printReport() {
+  if (!document.querySelector("#report .report-sheet") && !(await makeReport())) return;
+  document.body.classList.add("printing");
+  window.print();
+  setTimeout(() => document.body.classList.remove("printing"), 500);
+}
+
+// 記録した日の天気を取る（同じ記録・場所・日なら取り直さない）
+async function weatherFor(dates, place) {
+  const key = JSON.stringify([dates[0], place, localDate()]);
+  if (analysisCache.key !== key) analysisCache = { key, days: dailyFactors(await fetchHistory(place, addDay(dates[0], -1))) };
+  return analysisCache.days;
+}
+const analysisPlace = () => { try { return JSON.parse(localStorage.getItem("place") || "null"); } catch (e) { return null; } };
+
 async function analyze() {
-  const log = JSON.parse(localStorage.getItem("log") || "{}");
+  const log = getLog();
   const dates = Object.keys(log).sort();
-  const saved = JSON.parse(localStorage.getItem("place") || "null");
+  const saved = analysisPlace();
   const place = saved || YOKOHAMA;
   const $ = id => document.getElementById(id);
+  if (!$("r-month").value) $("r-month").value = localDate().slice(0, 7);
   $("a-place").textContent = saved
     ? `場所：最後に取れた現在地（緯度 ${place.lat}、経度 ${place.lon}）の天気でくらべます。`
     : "場所：現在地がまだ取れていないので、横浜の天気でくらべます。";
   if (!dates.length) {
     $("a-sum").innerHTML = '<p>まだ記録がありません。予報のタブの「今日の記録」で、毎日「頭痛あり」か「頭痛なし」を押すと、ここに出ます。</p>';
-    $("a-factors").innerHTML = $("a-levels").innerHTML = $("a-days").innerHTML = "";
+    $("a-factors").innerHTML = $("a-levels").innerHTML = $("a-days").innerHTML = $("a-med").innerHTML = $("a-personal").innerHTML = "";
     return;
   }
-  const key = JSON.stringify([log, place, localDate()]);
-  if (analysisCache.key !== key) {
-    $("a-sum").innerHTML = "<p>天気のデータを取っています。</p>";
-    try {
-      analysisCache = { key, days: dailyFactors(await fetchHistory(place, addDay(dates[0], -1))) };
-    } catch (e) {
-      $("a-sum").innerHTML = "<p>天気のデータが取れませんでした。通信を確認して、もう一度このタブを開いてください。</p>";
-      return;
-    }
+  let W;
+  $("a-sum").innerHTML = "<p>天気のデータを取っています。</p>";
+  try { W = await weatherFor(dates, place); }
+  catch (e) {
+    $("a-sum").innerHTML = "<p>天気のデータが取れませんでした。通信を確認して、もう一度このタブを開いてください。</p>";
+    return;
   }
-  const W = analysisCache.days;
-  const recs = dates.filter(k => W[k]).map(k => ({ ...W[k], head: !!log[k] }));
+  // Cmd と連携していれば、DataStore の睡眠・歩数・気分も使う
+  let DS = null, dsNote = "";
+  if (setting()) {
+    $("a-sum").innerHTML = "<p>DataStore（Cmd）の睡眠・気分を読んでいます。</p>";
+    try { DS = await loadDataStore(dates); }
+    catch (e) { dsNote = "DataStore（Cmd）の睡眠・気分は読めませんでした。設定の Cmd 連携を確認してください。"; }
+  }
+  const recs = dates.filter(k => W[k]).map(k => ({ ...W[k], ...log[k], head: !!log[k].h, ds: DS?.[k] || null }));
   const heads = recs.filter(r => r.head);
   const missing = dates.length - recs.length;
   $("a-sum").innerHTML = `<p><b>記録 ${recs.length}日のうち、頭痛あり ${heads.length}日（${pct(heads.length, recs.length)}%）</b></p>`
     + (missing ? `<p class="muted">天気のデータがない ${missing}日は数えていません。</p>` : "")
-    + (recs.length < 14 ? '<p class="muted">記録が2週間分より少ないので、まだ目安です。毎日の「頭痛なし」の記録も、くらべるのに役立ちます。</p>' : "");
+    + (recs.length < 14 ? '<p class="muted">記録が2週間分より少ないので、まだ目安です。毎日の「頭痛なし」の記録も、くらべるのに役立ちます。</p>' : "")
+    + (DS ? '<p class="muted">DataStore（Cmd）の睡眠・歩数・気分も、くらべる条件に入れています。</p>' : dsNote ? `<p class="muted">${dsNote}</p>` : "");
 
-  // 条件ごとの頭痛の割合
-  const rows = FACTORS.map(f => {
-    const yes = recs.filter(r => f.test(r)), no = recs.filter(r => !f.test(r));
+  // 条件ごとの頭痛の割合（その日のデータがない条件は数えない）
+  const rows = [...FACTORS, ...(DS ? DS_FACTORS : [])].map(f => {
+    const yes = recs.filter(r => f.test(r) === true), no = recs.filter(r => f.test(r) === false);
     const a = yes.filter(r => r.head).length, b = no.filter(r => r.head).length;
-    return { ...f, n: yes.length, a, m: no.length, b, diff: yes.length && no.length ? pct(a, yes.length) - pct(b, no.length) : null };
-  }).sort((x, y) => (y.diff ?? -999) - (x.diff ?? -999));
+    return { ...f, n: yes.length, a, m: no.length, b, diff: yes.length >= 3 && no.length >= 3 ? pct(a, yes.length) - pct(b, no.length) : null };
+  }).sort((x, y) => (y.diff ?? -999) - (x.diff ?? -999));   // 日数が足りないものは下に
   $("a-factors").innerHTML = rows.map(r => {
     let tag;
-    if (r.diff == null || r.n < 3 || r.m < 3) tag = `<span class="tag muted">${pic("help")}まだ日数が足りません</span>`;
+    if (r.diff == null) tag = `<span class="tag muted">${pic("help")}まだ日数が足りません</span>`;
     else if (r.diff >= 30 && r.a >= 2) tag = `<span class="tag high">${pic("high-priority")}トリガーの可能性が高い</span>`;
     else if (r.diff >= 15 && r.a >= 2) tag = `<span class="tag mid">${pic("error")}トリガーかもしれない</span>`;
     else tag = `<span class="tag low">${pic("ok")}あまり関係なさそう</span>`;
@@ -558,6 +865,13 @@ async function analyze() {
       <p>この条件の日：頭痛 ${r.a} / ${r.n}日（${pct(r.a, r.n)}%）</p>${bar(r.a, r.n)}
       <p class="muted">ほかの日：頭痛 ${r.b} / ${r.m}日（${pct(r.b, r.m)}%）</p>${bar(r.b, r.m, true)}</div>`;
   }).join("");
+
+  // 強さと薬
+  $("a-med").innerHTML = medSummary(recs);
+  // あなた専用の点数
+  const pers = findPersonal(recs);
+  savePersonal(pers);
+  $("a-personal").innerHTML = personalText(pers, recs);
 
   // 実際の気圧の動きでのリスク別
   $("a-levels").innerHTML = ["high", "mid", "low"].map(l => {
@@ -569,19 +883,99 @@ async function analyze() {
   // 頭痛があった日
   const f1 = v => v == null ? "−" : (v > 0 ? "+" : "") + v.toFixed(1);
   $("a-days").innerHTML = heads.slice().reverse().slice(0, 14).map(r =>
-    `<li>${pic("frowning-face")}<div>${r.date}（${"日月火水木金土"[new Date(r.date + "T00:00").getDay()]}）<br>
+    `<li>${pic("frowning-face")}<div>${r.date}（${"日月火水木金土"[new Date(r.date + "T00:00").getDay()]}）${r.lv ? ` 強さ ${STRENGTH[r.lv]}` : ""}<br>
       <span class="muted">3時間の下がり ${r.drop.toFixed(1)}hPa・前の日から ${f1(r.pDiff)}hPa・気温差 ${r.tRange.toFixed(0)}℃・湿度 ${Math.round(r.hum)}%・雨 ${r.rain.toFixed(1)}mm</span></div></li>`
   ).join("") || "<li>頭痛の記録はまだありません。</li>";
   lucide.createIcons();
 }
 
+// ===== 記録 =====
+// localStorage の log：{ "YYYY-MM-DD": { h: 1 か 0, lv: 1〜3（強さ）, at: "HH:MM", med: 1 か 0, ok: 1 か 0 } }
+// 前の版は { "YYYY-MM-DD": 1 か 0 } だったので、読むときにそろえる
+const STRENGTH = { 1: "軽い", 2: "ふつう", 3: "強い" };
+const entry = v => (v && typeof v === "object") ? v : { h: v ? 1 : 0 };
+function getLog() {
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem("log") || "{}") || {}; } catch (e) {}
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) out[k] = entry(v);
+  return out;
+}
+const saveLog = log => localStorage.setItem("log", JSON.stringify(log));
+const recDate = () => document.getElementById("rec-date").value || localDate();
+
 function rec(v) {
-  const log = JSON.parse(localStorage.getItem("log") || "{}");
-  const date = localDate();
-  log[date] = v;
-  localStorage.setItem("log", JSON.stringify(log));
-  show();
-  queue = queue.then(() => sendToCmd(date, v));
+  const log = getLog(), date = recDate();
+  const old = log[date] || {};
+  log[date] = v ? { ...old, h: 1 } : { h: 0 };   // なしにしたら、くわしい記録は消す
+  saveLog(log);
+  afterChange(date);
+}
+// くわしい記録（強さ・時刻・薬・効き目）
+function setDetail(k, v) {
+  const log = getLog(), date = recDate();
+  if (!log[date]?.h) return;
+  log[date] = { ...log[date], [k]: v };
+  if (k === "med" && !v) delete log[date].ok;
+  saveLog(log);
+  afterChange(date);
+}
+document.querySelectorAll("#rec-detail .pick").forEach(g => g.addEventListener("click", e => {
+  const b = e.target.closest("button[data-v]");
+  if (b) setDetail(g.dataset.k, +b.dataset.v);
+}));
+// 記録を変えたら、画面と Cmd を更新（続けて押しても Cmd へは最後の内容を1回だけ書く）
+let cmdTimer = {};
+function afterChange(date) {
+  showRecord(); showMonth();
+  clearTimeout(cmdTimer[date]);
+  cmdTimer[date] = setTimeout(() => { queue = queue.then(() => sendToCmd(date, getLog()[date])); }, 800);
+}
+const describe = e => !e ? "まだ記録していません" : !e.h ? "頭痛なし" :
+  ["頭痛あり", e.lv && `強さ ${STRENGTH[e.lv]}`, e.at && `${e.at}から`, e.med === 1 ? `薬 ${e.ok === 1 ? "効いた" : e.ok === 0 ? "効かなかった" : "飲んだ"}` : e.med === 0 ? "薬なし" : ""].filter(Boolean).join("・");
+function showRecord() {
+  const date = recDate(), e = getLog()[date];
+  const d = new Date(date + "T00:00");
+  document.getElementById("rec-state").textContent = `${date === localDate() ? "今日" : `${d.getMonth() + 1}月${d.getDate()}日`}：${describe(e)}`;
+  document.getElementById("rec-detail").hidden = !e?.h;
+  document.getElementById("rec-ok").hidden = e?.med !== 1;
+  document.getElementById("rec-at").value = e?.at || "";
+  document.querySelectorAll("#rec-detail .pick").forEach(g => g.querySelectorAll("button").forEach(b =>
+    b.setAttribute("aria-pressed", e?.[g.dataset.k] === +b.dataset.v)));
+  document.querySelector(".rec-yes").setAttribute("aria-pressed", e?.h === 1);
+  document.querySelector(".rec-no").setAttribute("aria-pressed", e?.h === 0);
+  showMonth();
+}
+
+// ===== 月のカレンダー =====
+let monthAt = localDate().slice(0, 7);
+function moveMonth(n) {
+  const d = new Date(monthAt + "-01T00:00"); d.setMonth(d.getMonth() + n);
+  monthAt = ymd(d).slice(0, 7);
+  showMonth();
+}
+function showMonth() {
+  const log = getLog(), today = localDate(), sel = recDate();
+  const first = new Date(monthAt + "-01T00:00"), y = first.getFullYear(), m = first.getMonth();
+  const days = new Date(y, m + 1, 0).getDate(), lead = first.getDay();
+  document.getElementById("m-title").textContent = `${y}年${m + 1}月`;
+  let html = [..."日月火水木金土"].map(w => `<span class="wd">${w}</span>`).join("");
+  for (let i = 0; i < lead; i++) html += '<span class="out"></span>';
+  let yes = 0, rec = 0, strong = 0;
+  for (let n = 1; n <= days; n++) {
+    const k = `${monthAt}-${String(n).padStart(2, "0")}`, e = log[k];
+    if (e) { rec++; if (e.h) { yes++; if (e.lv === 3) strong++; } }
+    const mk = !e ? "" : e.h ? `lv${e.lv || 2}` : "no";
+    html += `<button type="button" class="${k === today ? "today " : ""}${k === sel ? "sel" : ""}" ${k > today ? "disabled" : ""}
+      onclick="pickDay('${k}')" aria-label="${n}日 ${describe(e)}">${n}<i class="mk ${mk}"></i></button>`;
+  }
+  document.getElementById("mcal").innerHTML = html;
+  document.getElementById("m-sum").textContent = rec ? `この月：記録 ${rec}日・頭痛あり ${yes}日${strong ? `（強い ${strong}日）` : ""}` : "この月の記録はまだありません。";
+}
+function pickDay(k) {
+  document.getElementById("rec-date").value = k;
+  showRecord();
+  document.getElementById("rec-card").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // Cmd 連携。押し直しても順番に書く
@@ -631,9 +1025,22 @@ function addCheck(text) {
   return `---\n${props.join("\n")}\n---${m[2]}` + text.slice(m[0].length);
 }
 
-async function sendToCmd(date, v) {
+// Cmd に書く1行。例：- 頭痛：あり（強さ ふつう・14:00から・薬 効いた・気圧の下がり 2.1hPa・リスク 42）
+function cmdLine(date, e) {
+  const parts = [];
+  if (e.h) {
+    if (e.lv) parts.push(`強さ ${STRENGTH[e.lv]}`);
+    if (e.at) parts.push(`${e.at}から`);
+    if (e.med === 1) parts.push(`薬 ${e.ok === 1 ? "効いた" : e.ok === 0 ? "効かなかった" : "飲んだ"}`);
+    if (e.med === 0) parts.push("薬なし");
+  }
+  if (todayRisk?.date === date) parts.push(`気圧の下がり ${todayRisk.maxDrop.toFixed(1)}hPa`, `リスク ${todayRisk.score}`);
+  return `- 頭痛：${e.h ? "あり" : "なし"}${parts.length ? `（${parts.join("・")}）` : ""}`;
+}
+
+async function sendToCmd(date, e) {
   const s = setting();
-  if (!s) return;
+  if (!s || !e) return;
   const status = document.getElementById("sync");
   status.textContent = "Cmd に書いています。";
   try {
@@ -641,15 +1048,13 @@ async function sendToCmd(date, v) {
     const file = await readFile(s, path);
     const base = file || await readFile(s, "Templates/デイリー.md");
     const text = base ? decode(base.content) : "## メモ\n";
-    // 例：- 頭痛：あり（気圧の下がり 2.1hPa・リスク 42）
-    const r = todayRisk?.date === date ? `（気圧の下がり ${todayRisk.maxDrop.toFixed(1)}hPa・リスク ${todayRisk.score}）` : "";
-    const next = addCheck(addMemo(text, `- 頭痛：${v ? "あり" : "なし"}${r}`));
+    const next = addCheck(addMemo(text, cmdLine(date, e)));
     if (!file || next !== text) {
       const res = await github(s, "/contents/" + encodeURI(path), { method: "PUT",
         body: JSON.stringify({ message: `頭痛の記録 ${date}`, content: encode(next), sha: file?.sha }) });
       if (!res.ok) throw new Error(res.status);
     }
-    status.textContent = "Cmd の今日のノートに書きました。";
+    status.textContent = `Cmd の ${date === localDate() ? "今日" : date} のノートに書きました。`;
   } catch (e) {
     status.textContent = "Cmd に書けませんでした。端末には保存しています。通信と鍵を確認して、もう一度押してください。";
   }
@@ -671,6 +1076,97 @@ async function connect(event) {
   }
 }
 
+// ===== バックアップ =====
+function exportBackup() {
+  const data = { app: "zutsu-yosoku", version: 2, exportedAt: new Date().toISOString(), log: getLog() };
+  for (const k of ["place", "personal", "usePersonal", "theme", "notify"]) { const v = localStorage.getItem(k); if (v != null) data[k] = v; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+  a.download = `zutsu-yosoku-backup-${localDate()}.json`;   // 日本語の名前は、ブラウザによっては「download」になるので英字
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  document.getElementById("b-state").textContent = `${Object.keys(data.log).length}日分の記録を書き出しました。`;
+}
+async function importBackup(file) {
+  const st = document.getElementById("b-state");
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.app !== "zutsu-yosoku" || !data.log || typeof data.log !== "object") throw new Error("form");
+    const log = getLog(); let n = 0;
+    for (const [k, v] of Object.entries(data.log)) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) { log[k] = entry(v); n++; }
+    saveLog(log);
+    for (const k of ["place", "personal", "usePersonal", "theme", "notify"]) if (typeof data[k] === "string" && localStorage.getItem(k) == null) localStorage.setItem(k, data[k]);
+    st.textContent = `${n}日分の記録を読み込みました（同じ日の記録は、読み込んだ方にしました）。`;
+    analysisCache = { key: null, days: null };
+    showRecord(); showNotifyUI();
+  } catch (e) {
+    st.textContent = "読み込めませんでした。このアプリで書き出したファイルを選んでください。";
+  }
+}
+
+// ===== 通知 =====
+// 決めた時刻をすぎたら、1日1回、明日のリスクを見て知らせる。
+// アプリを閉じていても知らせるのは、定期的な裏の更新ができる端末だけ（Android の Chrome でホーム画面に追加したとき）。
+// それ以外の端末は、アプリを開いたときに知らせる
+const notifyConf = () => { try { return { on: false, time: "21:00", min: "mid", ...JSON.parse(localStorage.getItem("notify") || "{}") }; } catch (e) { return { on: false, time: "21:00", min: "mid" }; } };
+async function setNotify(ch) {
+  const c = { ...notifyConf(), ...ch };
+  const st = document.getElementById("n-state");
+  if (ch.on) {
+    if (!("Notification" in window)) { st.textContent = "このブラウザでは通知が使えません。iPhone はホーム画面に追加してから開いてください。"; return; }
+    if (await Notification.requestPermission() !== "granted") { st.textContent = "通知が許可されませんでした。端末の設定で、このアプリの通知を許可してください。"; return; }
+  }
+  localStorage.setItem("notify", JSON.stringify(c));
+  await syncNotify();
+  showNotifyUI();
+}
+// 裏の更新（service worker）にも設定と場所を渡す
+async function syncNotify() {
+  const c = notifyConf();
+  if (!("caches" in window)) return;
+  const cache = await caches.open("zutsu-config");
+  const old = await (await cache.match("config"))?.json().catch(() => ({})) || {};
+  await cache.put("config", new Response(JSON.stringify({ ...c, lastSent: old.lastSent || null, place: analysisPlace() || YOKOHAMA, personal: personal() })));
+  let periodic = false;
+  try {
+    const reg = await navigator.serviceWorker?.ready;
+    if (c.on && reg?.periodicSync && (await navigator.permissions.query({ name: "periodic-background-sync" })).state === "granted") {
+      await reg.periodicSync.register("zutsu-forecast", { minInterval: 60 * 60 * 1000 }); periodic = true;
+    } else if (reg?.periodicSync) await reg.periodicSync.unregister("zutsu-forecast");
+  } catch (e) {}
+  notifyPeriodic = periodic;
+}
+let notifyPeriodic = false;
+function showNotifyUI() {
+  const c = notifyConf();
+  document.querySelectorAll("#n-on button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "1") === c.on));
+  document.querySelectorAll("#n-min button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === c.min));
+  document.getElementById("n-time").value = c.time;
+  document.getElementById("n-state").textContent = !c.on ? "知らせません。"
+    : `毎日 ${c.time} すぎに、明日が「${c.min === "high" ? "高め" : "やや高め以上"}」なら知らせます。`
+      + (notifyPeriodic ? "アプリを閉じていても知らせます。" : "この端末では、アプリを開いたときに知らせます（閉じている間の通知は、Android の Chrome でホーム画面に追加したときだけできます）。");
+}
+// アプリを開いたとき・予報を取ったときに確かめる
+async function checkNotify() {
+  const c = notifyConf();
+  if (!c.on || !forecast || !("Notification" in window) || Notification.permission !== "granted") return;
+  const now = new Date(), hm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  if (hm < c.time) return;
+  // 最後に知らせた日（裏の更新と同じ場所に書く。https でない画面では caches が無いので localStorage）
+  const cache = "caches" in window ? await caches.open("zutsu-config") : null;
+  const conf = cache ? await (await cache.match("config"))?.json().catch(() => null) || {} : { lastSent: localStorage.getItem("notifyLast") };
+  if (conf.lastSent === localDate()) return;
+  const week = calcWeek(forecast.d.hourly.time, forecast.d.hourly.pressure_msl), t = week[1];
+  if (cache) await cache.put("config", new Response(JSON.stringify({ ...conf, ...c, lastSent: localDate() })));
+  else localStorage.setItem("notifyLast", localDate());
+  if (!t || (c.min === "high" ? t.level !== "high" : t.level === "low")) return;
+  const reg = await navigator.serviceWorker?.ready;
+  const title = `明日の頭痛リスクは ${LEVELS[t.level].text}（${t.score}点）`, body = `3時間で ${t.maxDrop.toFixed(1)}hPa 下がる予報です。${LEVELS[t.level].cheer}`;
+  if (reg) reg.showNotification(title, { body, icon: "icon-192.png", badge: "icon-192.png", tag: "zutsu-tomorrow" });
+  else new Notification(title, { body, icon: "icon-192.png" });
+}
+
 // テーマを変える（かわいい・クール）
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
@@ -689,14 +1185,12 @@ function disconnect() {
 
 document.getElementById("repo").value = setting()?.repo || "";
 document.getElementById("cmd").textContent = setting() ? `${setting().repo} と連携しています。` : "連携していません。";
-function show() {
-  const log = JSON.parse(localStorage.getItem("log") || "{}");
-  document.getElementById("log").innerHTML = Object.keys(log).sort().reverse().slice(0, 14)
-    .map(k => `<li>${pic(log[k] ? "frowning-face" : "slightly-smiling-face")}${k} ${log[k] ? "頭痛あり" : "頭痛なし"}</li>`).join("");
-  lucide.createIcons();
-}
+function show() { showRecord(); }
+document.getElementById("rec-date").value = localDate();
+document.getElementById("rec-date").max = localDate();
 lucide.createIcons();
-load(); show();
+load().then(refreshPersonal); show();
+syncNotify().then(showNotifyUI);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
 </body>
