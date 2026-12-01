@@ -27,7 +27,7 @@
 | リスク低め・やや高め・高め | ok・error・high-priority |
 | 3時間の下がり幅・いまの気圧・降水確率 | down・dashboard・umbrella |
 | 頭痛あり・頭痛なし | frowning-face・slightly-smiling-face |
-| 見出し：週間予報・今日の記録・要因分析・トリガーの候補・リスクと実際・頭痛があった日・見た目・Cmd 連携 | calendar・journal・bar-chart・search・dashboard・frowning-face・paint-palette・link |
+| 見出し：週間予報・記録・月のカレンダー・要因分析・トリガーの候補・強さと薬・あなた専用の点数・リスクと実際・頭痛があった日・病院に見せる表・見た目・通知・バックアップ・Cmd 連携 | calendar・journal・calendar・bar-chart・search・pill・brain・dashboard・frowning-face・stethoscope・paint-palette・bell・save・link |
 | 天気：快晴・晴れ・くもり・きり・霧雨と雨・雪・雷雨・不明 | sun・partly-cloudy-day・cloud・windy-weather・keep-dry・snow・storm・help |
 
 | 場所 | Lucide |
@@ -36,10 +36,18 @@
 | 現在地で取り直す | map-pin |
 | 連携する・解除する | link・unlink |
 | テーマ：かわいい・クール | heart・moon |
+| 前の月・次の月 | chevron-left・chevron-right |
+| 表を作る・印刷する | table・printer |
+| 通知：知らせる・知らせない | bell・bell-off |
+| 書き出す・読み込む | file-down・file-up |
 
 ## 週間予報の並び
 - カレンダーのように、7日を横に並べる。1日ずつ角の丸い札にし、今日の札は青。7日は画面の幅に収め、横に動かさない。幅 640px 以下は予報の文字を 11px にする（下の「文字の大きさ」の例外）
 - 上から、日付と曜日、天気、気温、降水確率、リスク、気圧の幅、3時間の下がり幅
+
+## 記録と月のカレンダー
+- 記録のカードは、日付 → 頭痛あり／なし → （ありのとき）強さ・始まった時刻・薬・効き目。選んでいるボタンは、選んでいるタブと同じ色
+- 月のカレンダーは7列（日曜はじまり）。頭痛ありは強さの色の点（軽い 黄・ふつう 橙・強い 赤で光る）、なしは小さい緑の点。今日は青い線、選んでいる日は外側に青い線。先の日は押せない
 
 ## 分析タブ
 - トリガーの候補は、条件1つに1まとまり。上に判定（アイコン＋文字＋色）、下に「この条件の日」（赤の棒）と「ほかの日」（灰色の棒）の頭痛の割合
