@@ -68,7 +68,8 @@ li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:
 <body>
 <main>
   <h1><i data-lucide="brain"></i>頭痛予測</h1>
-  <p class="muted">横浜の気圧の下がり方から、今日のリスクを出します。</p>
+  <p id="place" class="muted">現在地を確認しています。</p>
+  <div class="row"><button id="locate" onclick="load()"><i data-lucide="map-pin"></i>現在地で取り直す</button></div>
 
   <section class="card center big">
     <h2 style="justify-content:center"><i data-lucide="gauge"></i>今日のリスク</h2>
@@ -202,9 +203,35 @@ function calcScore(p, startIdx) {
   return rate(maxDrop);
 }
 
+// 現在地が取れないときに使う場所
+const YOKOHAMA = { lat: 35.44, lon: 139.64 };
+
+// 使う人の現在地。取れないときは null。緯度と経度は小数2桁（約1km）に丸めて送る
+function locate() {
+  return new Promise(resolve => {
+    if (!navigator.geolocation) return resolve(null);
+    // 許可の確認に答えがないままでも、予報は出す
+    const timer = setTimeout(() => resolve(null), 15000);
+    const done = v => { clearTimeout(timer); resolve(v); };
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => done({ lat: coords.latitude.toFixed(2), lon: coords.longitude.toFixed(2) }),
+      () => done(null),
+      { timeout: 10000, maximumAge: 600000 });
+  });
+}
+
 async function load() {
-  const url = "https://api.open-meteo.com/v1/forecast?latitude=35.44&longitude=139.64"
-    + "&hourly=pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&past_days=1&forecast_days=8";
+  const button = document.getElementById("locate");
+  const place = document.getElementById("place");
+  button.disabled = true;
+  place.textContent = "現在地を確認しています。";
+  const here = await locate();
+  const { lat, lon } = here || YOKOHAMA;
+  place.textContent = here
+    ? "現在地の気圧の下がり方から、今日のリスクを出します。"
+    : "現在地が取れないため、横浜の予報を表示しています。位置情報の許可を確認してください。";
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+    + "&hourly=pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&past_days=1&forecast_days=8";
   const lv = document.getElementById("level");
   try {
     const d = await (await fetch(url)).json();
@@ -223,7 +250,10 @@ async function load() {
     document.getElementById("week").innerHTML = '<div class="cal-msg">週間予報が取れませんでした。</div>';
     document.getElementById("score").textContent = "−";
     document.getElementById("detail").textContent = "気圧のデータが取れませんでした。";
+    document.getElementById("graph").innerHTML = "";
+    lv.textContent = "";
   }
+  button.disabled = false;
   lucide.createIcons();
 }
 

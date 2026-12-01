@@ -1,5 +1,5 @@
 // ファイルを変えたら VERSION を上げる
-const VERSION = 'zutsu-v6';
+const VERSION = 'zutsu-v7';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js'];
 
