@@ -35,6 +35,13 @@ button:active{background:var(--bg)}
 button{touch-action:manipulation}
 button:disabled{border-style:dashed;color:var(--muted)}
 ul{list-style:none;margin:var(--s2) 0 0;padding:0}
+/* 分析：割合の棒 */
+.factor{padding:var(--s2) 0;border-top:1px solid var(--bg)}
+.factor .tag{display:flex;align-items:center;gap:var(--s1);font-weight:bold}
+.bar{height:8px;border-radius:8px;background:var(--bg);margin-top:var(--s1)}
+.bar i{display:block;height:100%;border-radius:8px;background:var(--high)}
+.bar.other i{background:var(--muted)}
+.factor p{margin:var(--s1) 0 0}
 li{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) 0;border-top:1px solid var(--bg)}
 /* タブ：選んでいる方は黒く塗る */
 [role="tab"][aria-selected="true"]{background:var(--text);color:var(--card)}
@@ -78,6 +85,7 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:2px solid var(--mute
   <h1><i data-lucide="brain"></i>頭痛予測</h1>
   <div class="row" role="tablist">
     <button role="tab" id="tab-home" aria-controls="home" aria-selected="true" onclick="openTab('home')"><i data-lucide="gauge"></i>予報</button>
+    <button role="tab" id="tab-analysis" aria-controls="analysis" aria-selected="false" onclick="openTab('analysis')"><i data-lucide="chart-column"></i>分析</button>
     <button role="tab" id="tab-settings" aria-controls="settings" aria-selected="false" onclick="openTab('settings')"><i data-lucide="settings"></i>設定</button>
   </div>
 
@@ -111,6 +119,29 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:2px solid var(--mute
     </div>
     <p id="sync" class="muted" role="status"></p>
     <ul id="log"></ul>
+  </section>
+  </div>
+
+  <div id="analysis" role="tabpanel" aria-labelledby="tab-analysis" hidden>
+  <section class="card">
+    <h2><i data-lucide="chart-column"></i>要因・トリガー分析</h2>
+    <p class="muted">「今日の記録」で押した頭痛あり・なしと、その日の気圧・気温・湿度・雨をくらべます。AI は使わず、日数を数えるだけです。記録はこの端末から出しません（天気を取るときに送るのは、場所と日付だけです）。</p>
+    <p id="a-place" class="muted"></p>
+    <div id="a-sum"></div>
+  </section>
+  <section class="card">
+    <h2><i data-lucide="search"></i>トリガーの候補</h2>
+    <p class="muted">その条件の日と、ほかの日で、頭痛があった割合をくらべます。差が大きい順です。</p>
+    <div id="a-factors"></div>
+  </section>
+  <section class="card">
+    <h2><i data-lucide="gauge"></i>リスクと実際の頭痛</h2>
+    <p class="muted">その日の実際の気圧の動きを、予報と同じ基準でリスクにして、頭痛があった割合を出します。</p>
+    <div id="a-levels"></div>
+  </section>
+  <section class="card">
+    <h2><i data-lucide="frown"></i>頭痛があった日の天気</h2>
+    <ul id="a-days"></ul>
   </section>
   </div>
 
@@ -273,6 +304,7 @@ async function load() {
   place.textContent = here.error
     ? `横浜の予報を表示しています。${here.error}（${time} 確認）`
     : `現在地（緯度 ${lat}、経度 ${lon}）の予報を表示しています。（${time} 取得）`;
+  if (!here.error) localStorage.setItem("place", JSON.stringify({ lat, lon }));
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
     + "&hourly=pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&past_days=1&forecast_days=8";
   const lv = document.getElementById("level");
@@ -301,17 +333,143 @@ async function load() {
   lucide.createIcons();
 }
 
-// 端末の時刻での今日（YYYY-MM-DD）
-function localDate() {
-  const n = new Date();
-  return [n.getFullYear(), n.getMonth() + 1, n.getDate()].map(v => String(v).padStart(2, "0")).join("-");
-}
+// 端末の時刻での日付（YYYY-MM-DD）
+const ymd = n => [n.getFullYear(), n.getMonth() + 1, n.getDate()].map(v => String(v).padStart(2, "0")).join("-");
+const localDate = () => ymd(new Date());
+const addDay = (k, n) => { const d = new Date(k + "T00:00"); d.setDate(d.getDate() + n); return ymd(d); };
 
 function openTab(name) {
-  for (const id of ["home", "settings"]) {
+  for (const id of ["home", "analysis", "settings"]) {
     document.getElementById(id).hidden = id !== name;
     document.getElementById("tab-" + id).setAttribute("aria-selected", id === name);
   }
+  if (name === "analysis") analyze();
+}
+
+// ===== 要因・トリガー分析（AI は使わない。日数を数えるだけ） =====
+// 記録した日の天気を Open-Meteo の過去のデータから取り、条件ごとに頭痛があった割合をくらべる
+const FACTORS = [
+  { name: "3時間で気圧が1.5hPa以上下がった", test: f => f.drop >= 1.5 },
+  { name: "前の日より気圧が平均で4hPa以上低い", test: f => f.pDiff != null && f.pDiff <= -4 },
+  { name: "気圧が1005hPaより低くなった", test: f => f.pMin < 1005 },
+  { name: "1日の気圧の幅が6hPa以上", test: f => f.pMax - f.pMin >= 6 },
+  { name: "1日の気温の差が10℃以上", test: f => f.tRange >= 10 },
+  { name: "前の日と最高気温が5℃以上ちがう", test: f => f.tDiff != null && Math.abs(f.tDiff) >= 5 },
+  { name: "湿度が平均で80%以上", test: f => f.hum >= 80 },
+  { name: "雨が1mm以上ふった", test: f => f.rain >= 1 },
+  { name: "土曜・日曜", test: f => [0, 6].includes(new Date(f.date + "T00:00").getDay()) },
+];
+const HOURLY = "pressure_msl,temperature_2m,relative_humidity_2m,precipitation";
+let analysisCache = { key: null, days: null };
+
+// 1時間ごとの天気を取る。92日より前は過去の記録（archive）、それより後は予報の API の過去の分
+async function fetchHistory(place, from) {
+  const today = localDate(), recent = addDay(today, -91), q = `latitude=${place.lat}&longitude=${place.lon}&hourly=${HOURLY}&timezone=auto`;
+  const urls = [];
+  if (from < recent) urls.push(`https://archive-api.open-meteo.com/v1/archive?${q}&start_date=${from}&end_date=${addDay(recent, -1)}`);
+  urls.push(`https://api.open-meteo.com/v1/forecast?${q}&past_days=92&forecast_days=1`);
+  const parts = await Promise.all(urls.map(async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return (await r.json()).hourly; }));
+  // つなげる（同じ時刻は新しい方）
+  const byTime = new Map();
+  for (const h of parts) h.time.forEach((t, i) => byTime.set(t, [h.pressure_msl[i], h.temperature_2m[i], h.relative_humidity_2m[i], h.precipitation[i]]));
+  const time = [...byTime.keys()].sort();
+  return { time, rows: time.map(t => byTime.get(t)) };
+}
+
+// 日ごとの数字にする
+function dailyFactors({ time, rows }) {
+  const days = {};
+  time.forEach((t, i) => {
+    const [p, temp, hum, rain] = rows[i], date = t.slice(0, 10);
+    const d = days[date] ||= { date, ps: [], ts: [], hs: [], rain: 0, drop: 0 };
+    if (p != null) d.ps.push(p);
+    if (temp != null) d.ts.push(temp);
+    if (hum != null) d.hs.push(hum);
+    if (rain != null) d.rain += rain;
+    const later = rows[i + 3]?.[0];
+    if (p != null && later != null) d.drop = Math.max(d.drop, p - later);
+  });
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const out = {};
+  for (const d of Object.values(days)) {
+    if (d.ps.length < 12 || d.ts.length < 12) continue;   // データが足りない日は使わない
+    out[d.date] = { date: d.date, drop: d.drop, pAvg: avg(d.ps), pMin: Math.min(...d.ps), pMax: Math.max(...d.ps),
+      tMax: Math.max(...d.ts), tRange: Math.max(...d.ts) - Math.min(...d.ts), hum: d.hs.length ? avg(d.hs) : 0, rain: d.rain };
+  }
+  for (const d of Object.values(out)) {
+    const prev = out[addDay(d.date, -1)];
+    d.pDiff = prev ? d.pAvg - prev.pAvg : null;
+    d.tDiff = prev ? d.tMax - prev.tMax : null;
+  }
+  return out;
+}
+
+const pct = (a, n) => n ? Math.round(a / n * 100) : 0;
+const bar = (a, n, other) => `<div class="bar${other ? " other" : ""}"><i style="width:${pct(a, n)}%"></i></div>`;
+
+async function analyze() {
+  const log = JSON.parse(localStorage.getItem("log") || "{}");
+  const dates = Object.keys(log).sort();
+  const saved = JSON.parse(localStorage.getItem("place") || "null");
+  const place = saved || YOKOHAMA;
+  const $ = id => document.getElementById(id);
+  $("a-place").textContent = saved
+    ? `場所：最後に取れた現在地（緯度 ${place.lat}、経度 ${place.lon}）の天気でくらべます。`
+    : "場所：現在地がまだ取れていないので、横浜の天気でくらべます。";
+  if (!dates.length) {
+    $("a-sum").innerHTML = '<p>まだ記録がありません。予報のタブの「今日の記録」で、毎日「頭痛あり」か「頭痛なし」を押すと、ここに出ます。</p>';
+    $("a-factors").innerHTML = $("a-levels").innerHTML = $("a-days").innerHTML = "";
+    return;
+  }
+  const key = JSON.stringify([log, place, localDate()]);
+  if (analysisCache.key !== key) {
+    $("a-sum").innerHTML = "<p>天気のデータを取っています。</p>";
+    try {
+      analysisCache = { key, days: dailyFactors(await fetchHistory(place, addDay(dates[0], -1))) };
+    } catch (e) {
+      $("a-sum").innerHTML = "<p>天気のデータが取れませんでした。通信を確認して、もう一度このタブを開いてください。</p>";
+      return;
+    }
+  }
+  const W = analysisCache.days;
+  const recs = dates.filter(k => W[k]).map(k => ({ ...W[k], head: !!log[k] }));
+  const heads = recs.filter(r => r.head);
+  const missing = dates.length - recs.length;
+  $("a-sum").innerHTML = `<p><b>記録 ${recs.length}日のうち、頭痛あり ${heads.length}日（${pct(heads.length, recs.length)}%）</b></p>`
+    + (missing ? `<p class="muted">天気のデータがない ${missing}日は数えていません。</p>` : "")
+    + (recs.length < 14 ? '<p class="muted">記録が2週間分より少ないので、まだ目安です。毎日の「頭痛なし」の記録も、くらべるのに役立ちます。</p>' : "");
+
+  // 条件ごとの頭痛の割合
+  const rows = FACTORS.map(f => {
+    const yes = recs.filter(r => f.test(r)), no = recs.filter(r => !f.test(r));
+    const a = yes.filter(r => r.head).length, b = no.filter(r => r.head).length;
+    return { ...f, n: yes.length, a, m: no.length, b, diff: yes.length && no.length ? pct(a, yes.length) - pct(b, no.length) : null };
+  }).sort((x, y) => (y.diff ?? -999) - (x.diff ?? -999));
+  $("a-factors").innerHTML = rows.map(r => {
+    let tag;
+    if (r.diff == null || r.n < 3 || r.m < 3) tag = '<span class="tag muted"><i data-lucide="circle-help"></i>まだ日数が足りません</span>';
+    else if (r.diff >= 30 && r.a >= 2) tag = '<span class="tag high"><i data-lucide="octagon-alert"></i>トリガーの可能性が高い</span>';
+    else if (r.diff >= 15 && r.a >= 2) tag = '<span class="tag mid"><i data-lucide="triangle-alert"></i>トリガーかもしれない</span>';
+    else tag = '<span class="tag low"><i data-lucide="circle-check"></i>あまり関係なさそう</span>';
+    return `<div class="factor">${tag}<div>${r.name}</div>
+      <p>この条件の日：頭痛 ${r.a} / ${r.n}日（${pct(r.a, r.n)}%）</p>${bar(r.a, r.n)}
+      <p class="muted">ほかの日：頭痛 ${r.b} / ${r.m}日（${pct(r.b, r.m)}%）</p>${bar(r.b, r.m, true)}</div>`;
+  }).join("");
+
+  // 実際の気圧の動きでのリスク別
+  $("a-levels").innerHTML = ["high", "mid", "low"].map(l => {
+    const g = recs.filter(r => rate(r.drop).level === l), a = g.filter(r => r.head).length;
+    return `<div class="factor"><span class="tag ${l}"><i data-lucide="${LEVELS[l].icon}"></i>リスク ${LEVELS[l].text}の日</span>
+      ${g.length ? `<p>頭痛 ${a} / ${g.length}日（${pct(a, g.length)}%）</p>${bar(a, g.length)}` : '<p class="muted">この日はまだありません。</p>'}</div>`;
+  }).join("");
+
+  // 頭痛があった日
+  const f1 = v => v == null ? "−" : (v > 0 ? "+" : "") + v.toFixed(1);
+  $("a-days").innerHTML = heads.slice().reverse().slice(0, 14).map(r =>
+    `<li><i data-lucide="frown"></i><div>${r.date}（${"日月火水木金土"[new Date(r.date + "T00:00").getDay()]}）<br>
+      <span class="muted">3時間の下がり ${r.drop.toFixed(1)}hPa・前の日から ${f1(r.pDiff)}hPa・気温差 ${r.tRange.toFixed(0)}℃・湿度 ${Math.round(r.hum)}%・雨 ${r.rain.toFixed(1)}mm</span></div></li>`
+  ).join("") || "<li>頭痛の記録はまだありません。</li>";
+  lucide.createIcons();
 }
 
 function rec(v) {
