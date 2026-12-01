@@ -6,7 +6,7 @@
 <title>頭痛予測</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#1b1828">
+<meta name="theme-color" content="#fbf1f6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap">
@@ -117,71 +117,75 @@ input{width:100%;min-height:48px;padding:0 var(--s2);border:1px solid var(--line
   .day{padding:var(--s1) 0}
 }
 
-/* ===== テーマ：かわいい（はじめはこちら）。クールは上の :root のまま ===== */
+/* ===== テーマ：かわいい（はじめはこちら。明るいパステル）。クールは上の :root のまま（暗い） ===== */
 :root[data-theme="cute"]{
-  --bg:#1b1828; --card:#231f34; --card-hi:#2e2944; --line:rgba(255,255,255,.08);
-  --text:#fbf8ff; --muted:#a39cb8;
-  --low:#7ee8c0; --mid:#ffd66b; --high:#ff8fa3;
-  --accent:#b18cff; --accent-hi:#ff9ccf;
+  --bg:#fbf1f6; --card:rgba(255,255,255,.78); --card-hi:rgba(255,255,255,.92); --line:rgba(120,80,150,.14);
+  --text:#3d3150; --muted:#8a7f9e;
+  --low:#2fa776; --mid:#d48a00; --high:#e5506a;
+  --accent:#a58aff; --accent-hi:#ff8fc4;
   --r-card:32px; --r-btn:20px;
+  color-scheme:light;
 }
 [data-theme="cute"] body{font-family:"Zen Maru Gothic",system-ui,-apple-system,"Hiragino Sans",sans-serif;
-  background:radial-gradient(90% 50% at 20% 0,#3a2b55 0,transparent 60%) fixed,radial-gradient(80% 40% at 100% 10%,#4a2747 0,transparent 55%) fixed,var(--bg)}
+  background:radial-gradient(90% 50% at 20% 0,#f6dcff 0,transparent 60%) fixed,radial-gradient(80% 40% at 100% 10%,#ffd9ea 0,transparent 55%) fixed,var(--bg)}
+[data-theme="cute"] .card{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+[data-theme="cute"] #graph .base{stroke:#9b8fb3}
+[data-theme="cute"] input{background:#fff}
 /* ===== かわいいテーマ：背景をいまの天気に合わせる（<html data-sky="sun|cloud|rain|snow|storm|fog" data-night>） ===== */
 [data-theme="cute"] body{transition:background .8s}
 [data-theme="cute"][data-sky="sun"] body{background:
-  radial-gradient(60% 38% at 85% 0,rgba(255,170,70,.75) 0,transparent 70%) fixed,
-  radial-gradient(90% 50% at 10% 0,rgba(255,130,60,.35) 0,transparent 60%) fixed,linear-gradient(180deg,#6b3418,#2a1a1c 45%,var(--bg) 75%) fixed}
+  radial-gradient(60% 38% at 85% 0,rgba(255,180,90,.85) 0,transparent 70%) fixed,
+  radial-gradient(90% 50% at 10% 0,rgba(255,200,140,.6) 0,transparent 60%) fixed,linear-gradient(180deg,#ffc58f,#ffe8d6 40%,#fff6ef 75%) fixed}
 [data-theme="cute"][data-sky="cloud"] body{background:
-  radial-gradient(70% 30% at 20% 4%,rgba(200,190,230,.22) 0,transparent 70%) fixed,
-  radial-gradient(60% 26% at 80% 10%,rgba(200,190,230,.16) 0,transparent 70%) fixed,linear-gradient(180deg,#2c2a3c,var(--bg) 60%) fixed}
+  radial-gradient(70% 30% at 20% 4%,rgba(255,255,255,.9) 0,transparent 70%) fixed,
+  radial-gradient(60% 26% at 80% 10%,rgba(255,255,255,.8) 0,transparent 70%) fixed,linear-gradient(180deg,#dcd7ec,#f1eef8 45%,#f8f6fc 75%) fixed}
 [data-theme="cute"][data-sky="fog"] body{background:
-  linear-gradient(180deg,rgba(210,205,230,.18),transparent 45%) fixed,linear-gradient(180deg,#2d2b3a,var(--bg) 70%) fixed}
+  linear-gradient(180deg,rgba(255,255,255,.75),transparent 45%) fixed,linear-gradient(180deg,#e3e1ea,#f4f3f7 70%) fixed}
 [data-theme="cute"][data-sky="rain"] body{background:
-  radial-gradient(90% 50% at 50% 0,rgba(70,140,255,.55) 0,transparent 65%) fixed,linear-gradient(180deg,#173a7a,#141c38 45%,var(--bg) 75%) fixed}
+  radial-gradient(90% 50% at 50% 0,rgba(90,160,255,.55) 0,transparent 65%) fixed,linear-gradient(180deg,#8fc0ff,#d8e9ff 40%,#f1f7ff 75%) fixed}
 [data-theme="cute"][data-sky="snow"] body{background:
-  radial-gradient(90% 50% at 50% 0,#3c4566 0,transparent 65%) fixed,linear-gradient(180deg,#2a2f48,var(--bg) 60%) fixed}
+  radial-gradient(90% 50% at 50% 0,rgba(200,225,255,.8) 0,transparent 65%) fixed,linear-gradient(180deg,#d6e6fb,#eef5ff 45%,#f8fbff 75%) fixed}
 [data-theme="cute"][data-sky="storm"] body{background:
-  radial-gradient(90% 50% at 50% 0,#3b2560 0,transparent 65%) fixed,linear-gradient(180deg,#1d1630,var(--bg) 60%) fixed}
-/* 夜：全体を少し暗く、星を出す */
-[data-theme="cute"][data-night] body{background-color:#141220}
+  radial-gradient(90% 50% at 50% 0,rgba(150,110,220,.5) 0,transparent 65%) fixed,linear-gradient(180deg,#b9a6e6,#e4dbf6 40%,#f4f0fb 75%) fixed}
+/* 夜：夕やみの薄紫に、小さな星 */
 [data-theme="cute"][data-night][data-sky="sun"] body,[data-theme="cute"][data-night][data-sky="cloud"] body{background:
-  radial-gradient(1px 1px at 12% 8%,#fff 50%,transparent) fixed,radial-gradient(1.5px 1.5px at 30% 18%,#ffe9f5 50%,transparent) fixed,
-  radial-gradient(1px 1px at 55% 6%,#fff 50%,transparent) fixed,radial-gradient(1.5px 1.5px at 72% 15%,#fff 50%,transparent) fixed,
-  radial-gradient(1px 1px at 88% 5%,#ffe9f5 50%,transparent) fixed,radial-gradient(1px 1px at 44% 24%,#fff 50%,transparent) fixed,
-  radial-gradient(40% 20% at 85% 4%,rgba(255,240,200,.16) 0,transparent 70%) fixed,linear-gradient(180deg,#221a38,#141220 60%) fixed}
+  radial-gradient(1.5px 1.5px at 12% 8%,#7d6fd0 50%,transparent) fixed,radial-gradient(2px 2px at 30% 18%,#ff8fc4 50%,transparent) fixed,
+  radial-gradient(1.5px 1.5px at 55% 6%,#7d6fd0 50%,transparent) fixed,radial-gradient(2px 2px at 72% 15%,#7d6fd0 50%,transparent) fixed,
+  radial-gradient(1.5px 1.5px at 88% 5%,#ff8fc4 50%,transparent) fixed,radial-gradient(1.5px 1.5px at 44% 24%,#7d6fd0 50%,transparent) fixed,
+  radial-gradient(40% 20% at 85% 4%,rgba(255,245,210,.8) 0,transparent 70%) fixed,linear-gradient(180deg,#c7bff0,#e9e4fa 45%,#f6f3fd 75%) fixed}
 /* 雨・雪・雷の重ね（うしろに固定。押せないように） */
 .sky-fx{position:fixed;inset:0;pointer-events:none;z-index:-1;display:none}
 [data-theme="cute"][data-sky="rain"] .sky-fx,[data-theme="cute"][data-sky="storm"] .sky-fx{display:block;opacity:.35;
-  background:repeating-linear-gradient(105deg,transparent 0 22px,rgba(140,190,255,.6) 22px 23px,transparent 23px 46px);background-size:46px 140px}
-[data-theme="cute"][data-sky="snow"] .sky-fx{display:block;opacity:.6;
-  background:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 80px 90px,#fff 50%,transparent),
-    radial-gradient(2.5px 2.5px at 140px 40px,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 170px 130px,#fff 50%,transparent);background-size:200px 160px}
+  background:repeating-linear-gradient(105deg,transparent 0 22px,rgba(60,120,220,.55) 22px 23px,transparent 23px 46px);background-size:46px 140px}
+[data-theme="cute"][data-sky="snow"] .sky-fx{display:block;opacity:.8;
+  background:radial-gradient(2.5px 2.5px at 20px 30px,#9cc2f2 50%,transparent),radial-gradient(2px 2px at 80px 90px,#b6d2f6 50%,transparent),
+    radial-gradient(3px 3px at 140px 40px,#9cc2f2 50%,transparent),radial-gradient(2px 2px at 170px 130px,#b6d2f6 50%,transparent);background-size:200px 160px}
 @media (prefers-reduced-motion:no-preference){
   [data-theme="cute"][data-sky="rain"] .sky-fx,[data-theme="cute"][data-sky="storm"] .sky-fx{animation:sky-rain .9s linear infinite}
   [data-theme="cute"][data-sky="snow"] .sky-fx{animation:sky-snow 9s linear infinite}
-  [data-theme="cute"][data-sky="storm"] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:#e9d5ff;opacity:0;animation:sky-flash 9s infinite}
+  [data-theme="cute"][data-sky="storm"] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:#fff;opacity:0;animation:sky-flash 9s infinite}
 }
 @keyframes sky-rain{to{background-position:-12px 140px}}
 @keyframes sky-snow{to{background-position:30px 160px,-20px 160px,15px 160px,-10px 160px}}
-@keyframes sky-flash{0%,93%,97%,100%{opacity:0}94%{opacity:.12}96%{opacity:.06}}
-[data-theme="cute"] .card{box-shadow:0 16px 32px rgba(10,5,25,.45),inset 0 1px 0 rgba(255,255,255,.07)}
+@keyframes sky-flash{0%,93%,97%,100%{opacity:0}94%{opacity:.45}96%{opacity:.2}}
+[data-theme="cute"] .card{box-shadow:0 12px 28px rgba(140,90,170,.14),inset 0 1px 0 rgba(255,255,255,.9);border-color:rgba(255,255,255,.7)}
 [data-theme="cute"] [role="tablist"]{border-radius:var(--r-pill);padding:6px}
 [data-theme="cute"] [role="tab"]{border-radius:var(--r-pill)}
 [data-theme="cute"] [role="tab"][aria-selected="true"],[data-theme="cute"] .day.today,[data-theme="cute"] .theme-pick [aria-pressed="true"]{
   background:linear-gradient(135deg,var(--accent-hi),var(--accent));box-shadow:0 8px 16px rgba(255,140,200,.35)}
 [data-theme="cute"] .hero-icon{background:radial-gradient(circle,rgba(255,156,207,.28) 0,transparent 70%)}
 [data-theme="cute"] .stats .i8.md{transform:rotate(-6deg)}
-[data-theme="cute"] .rec-yes{background:rgba(255,143,163,.14);border-color:rgba(255,143,163,.35)}
-[data-theme="cute"] .rec-no{background:rgba(126,232,192,.12);border-color:rgba(126,232,192,.35)}
-[data-theme="cute"] .rec-yes[aria-pressed="true"]{background:rgba(255,143,163,.4)}
-[data-theme="cute"] .rec-no[aria-pressed="true"]{background:rgba(126,232,192,.35)}
+[data-theme="cute"] .rec-yes{background:#ffe4ea;border-color:#ffc2cf}
+[data-theme="cute"] .rec-no{background:#ddf6ea;border-color:#b5e8cf}
+[data-theme="cute"] .rec-yes[aria-pressed="true"]{background:#ffc9d5}
+[data-theme="cute"] .rec-no[aria-pressed="true"]{background:#bdeed6}
 @media (prefers-reduced-motion:no-preference){ [data-theme="cute"] .hero-icon .i8.xl{animation:fuwa 3.2s ease-in-out infinite} }
 @keyframes fuwa{50%{transform:translateY(-8px) rotate(-3deg)}}
 /* ひとこと（どのテーマでも） */
 .cheer{display:inline-flex;align-items:center;margin-top:var(--s1);padding:4px var(--s2);border-radius:var(--r-pill);
   background:color-mix(in srgb,var(--accent-hi) 14%,transparent);color:var(--accent-hi);font-size:13px}
 .cheer:empty{display:none}
+[data-theme="cute"] .cheer{background:#ffe1ef;color:#c2407e}
 /* 記録のくわしい入力 */
 .sub{margin:var(--s2) 0 0;font-size:13px;color:var(--muted)}
 .pick [aria-pressed="true"]{background:linear-gradient(180deg,var(--accent-hi),var(--accent));color:#fff;border-color:transparent}
@@ -1221,7 +1225,7 @@ function setTheme(t) {
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem("theme", t); } catch (e) {}
   document.querySelectorAll("[data-theme-btn]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeBtn === t));
-  document.querySelector('meta[name="theme-color"]').content = t === "cool" ? "#141518" : "#1b1828";
+  document.querySelector('meta[name="theme-color"]').content = t === "cool" ? "#141518" : "#fbf1f6";
 }
 setTheme(document.documentElement.dataset.theme);
 
